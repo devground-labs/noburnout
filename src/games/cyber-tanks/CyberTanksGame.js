@@ -12,7 +12,7 @@ export class CyberTanksGame extends BaseGame {
       icon: '🚀',
       badge: 'Championship 3-Rounds',
       genre: '3D Vehicular Duel',
-      players: '1 - 2 Players',
+      players: '1-2 Players',
       modes: ['1P (vs AI)', '2P Duel', 'Practice']
     });
 
