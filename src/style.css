@@ -2740,3 +2740,26 @@ a.nav-btn { text-decoration: none; }
 .st-root [hidden] { display: none; }
 @media (max-height: 520px) { .st-top { top: 56px; } .st-score { font-size: 2.8rem; } }
 @media (prefers-reduced-motion: reduce) { .st-pop.on { animation: none; opacity: 1; } }
+
+/* =========================================================================
+   Small 2D games (src/framework/CanvasGame.js): canvas, stats bar, result card
+   ========================================================================= */
+.cg-canvas { position: absolute; inset: 0; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.cg-bar { position: absolute; top: calc(var(--nav, 56px) + 5px); left: 50%; display: flex; gap: 8px; max-width: 100vw; transform: translateX(-50%); font-family: var(--a-display); }
+.cg-bar div { display: flex; align-items: baseline; gap: 7px; padding: 6px 13px; color: #fff; background: rgba(11, 18, 48, 0.72); border-radius: 12px; white-space: nowrap; }
+.cg-bar small { color: #b6c6ee; font-size: 0.78rem; font-weight: 600; }
+.cg-bar b { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cg-over { position: absolute; inset: 0; display: none; place-items: center; background: rgba(11, 18, 48, 0.6); font-family: var(--a-display); }
+.cg-over.show { display: grid; }
+.cg-card { width: min(380px, 88vw); padding: 26px 24px 28px; text-align: center; color: var(--a-navy); background: #fff; border: 3px solid var(--a-navy); border-radius: 26px; box-shadow: 0 8px 0 var(--a-navy); }
+.cg-card h1 { font-size: clamp(1.6rem, 6vw, 2.1rem); font-weight: 700; line-height: 1.15; }
+.cg-score { margin-top: 4px; font-size: clamp(2.4rem, 11vw, 3.4rem); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cg-card p { margin-top: 6px; font: 600 0.98rem/1.45 'Plus Jakarta Sans', var(--font-sans); }
+.cg-best { color: #b4126b; }
+.cg-card :is(p, .cg-score):empty { display: none; }
+.cg-again { margin-top: 18px; padding: 12px 24px; color: var(--a-navy); background: var(--a-yellow); border: 3px solid var(--a-navy); border-radius: 16px; box-shadow: 0 4px 0 var(--a-navy); font: 600 1.1rem var(--a-display); cursor: pointer; }
+.cg-again:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--a-navy); }
+.cg-again:focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+.cg-again kbd { margin-left: 6px; padding: 2px 7px; background: rgba(11, 18, 48, 0.14); border-radius: 6px; font: 600 0.75rem var(--a-display); }
+@media (max-width: 480px) { .cg-bar { gap: 5px; } .cg-bar div { gap: 5px; padding: 5px 9px; } .cg-bar small { font-size: 0.72rem; } .cg-bar b { font-size: 0.95rem; } }
+@media (pointer: coarse) { .cg-again kbd { display: none; } }
