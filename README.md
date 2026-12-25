@@ -30,6 +30,16 @@ A high-performance, modular **3D Web Game Framework** built on **Three.js**, **C
 7. **Pattern Recall** (`pattern-recall`): a memory puzzle. A pattern of boxes lights up, then vanishes, and you rebuild it from memory. Forty levels that get hard fast, with bigger grids, more boxes and less time. They unlock in order, with keyboard, mouse and touch support. Progress is saved locally.
 8. **Bit Merge** (`bit-merge`): a 2048-style merge puzzle. Slide the tiles, merge equal powers of two and ship 2048, then keep going. Flip the numbers between decimal, hex and binary. Modes: Classic (4x4) and Roomy (5x5). Swipe or arrow keys, with undo; your board and best score are saved locally.
 9. **Stack Tower** (`stack-tower`): a one-tap builder. A crane slides each floor over the tower; tap to drop it, and anything hanging over the edge is sliced off. Three perfect drops in a row start widening the tower again. The architecture changes every few floors as the sky climbs from morning to a starry night. Modes: Classic (a miss ends the tower) and Zen (never ends). Tap, click or press Space; best scores are saved locally.
+10. **Brick Breaker** (`brick-breaker`): paddle, ball and a wall of bricks, with falling power-ups and hand-made levels that keep getting faster.
+11. **Loop Snake** (`snake`): eat, grow and avoid yourself. Modes: Classic (walls hurt) and Wrap (leave one side, come back on the other).
+12. **Bug Sweeper** (`bug-sweeper`): find the bugs hidden in the code using the numbers around them. The first pick is always safe. Modes: Easy, Medium, Hard, each against the clock.
+13. **Gem Swap** (`gem-swap`): swap gems to match three or more, make special gems and set off chains. Modes: Classic (25 moves) and Zen (never ends).
+14. **Type Storm** (`type-storm`): type falling words before they hit the server. Modes: Classic (everyday words) and Code (identifiers and symbols). Phones use their own keyboard.
+15. **Code Word** (`code-word`): guess five-letter words in six tries and see how many you can solve in a row. Modes: Classic and Tech.
+16. **Beat Lanes** (`beat-lanes`): a four-lane rhythm game where the notes you hit play the tune, all synthesized in the browser. Songs: Chill, Groove, Rush.
+17. **Firewall** (`firewall`): tower defence. Build and upgrade four kinds of tower to stop malware reaching the server. Modes: Classic (20 waves) and Endless.
+18. **Four in a Row** (`four-in-a-row`): line up four discs before your opponent. Modes: Easy AI, Hard AI and 2 Players on one device.
+19. **Pocket Golf** (`pocket-golf`): nine holes of top-down mini golf with angled walls, sand, water, slopes and moving blockers.
 
 ---
 
@@ -120,6 +130,8 @@ import { MyGame } from './games/my-game/MyGame.js';
 engine.registry.register(MyGame);
 ```
 
+For a small 2D game, extend `CanvasGame` (`src/framework/CanvasGame.js`) instead. It handles the canvas, scaling, the stats bar, the result card and best scores, so a game only needs `reset()`, `tick(dt, input)` and `draw(ctx)`. Keep the rules in a separate `logic.js` with a `logic.test.js` next to it, and run them with `npm test`.
+
 ### 3. Launch!
 Your game automatically appears in the Arcade Game Selector modal with full game modes, controls help guide, and HUD integration!
 
@@ -145,6 +157,14 @@ The landing page shows a live visitor count, served by a small Go function ([`ap
 - Requests are limited to 20 per minute per IP (in memory, before Redis is touched), and POSTs from other origins are rejected. For stronger protection, add a rate-limit rule for `/api/visitors` in the Vercel Firewall.
 - If the API or Redis is unavailable, the page quietly shows its default tile instead.
 
+The same backend counts how often each game is played ([`api/plays.go`](api/plays.go)), for the "Popular games" section at the top of the page:
+
+- Starting a game counts **once per person per game per day**, with the same hashed IP and origin check. Requests are limited to 30 per minute per IP.
+- The big card is our own pick, `FEATURED` in [`src/framework/plays.js`](src/framework/plays.js). Set it to `null` to give the spot to the most played game.
+- "Most played" next to it lists the top four of the other games, once they have at least 10 plays.
+- Each card also shows how many people are playing that game now ([`api/live.go`](api/live.go)). Opening a game makes one call, with a random id made up for that page load. There is no further check-in, so a player counts for ten minutes, or until they open another game. The counts are read once each time the landing page is shown. One address counts for at most 10 players per game, and a game nobody is playing shows no badge.
+- A new game must be added to `Games` in [`counter/plays.go`](counter/plays.go) to be counted. `npm test` fails if it is missing.
+
 **Configuration** (environment variables, see [`.env.example`](.env.example)):
 
 | Variable | Required | Purpose |
@@ -158,6 +178,7 @@ The landing page shows a live visitor count, served by a small Go function ([`ap
 ```bash
 REDIS_URL=redis://localhost:6379 go run ./cmd/dev   # API on :8787
 npm run dev                                          # Vite proxies /api to it
+npm test                                             # rules of the 2D games
 go test ./...                                        # backend tests
 ```
 

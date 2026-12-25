@@ -24,6 +24,8 @@ import '@fontsource/rajdhani/latin-700.css';
 import { Engine } from './framework/Engine.js';
 import { UIManager } from './framework/UIManager.js';
 import { showVisitorCount } from './framework/visitors.js';
+import { countPlay, fetchPlays } from './framework/plays.js';
+import { fetchLive, startPlaying } from './framework/live.js';
 import { initLandingMotion } from './framework/landingMotion.js';
 import { CyberTanksGame } from './games/cyber-tanks/CyberTanksGame.js';
 import { AstroBlasterGame } from './games/astro-blaster/AstroBlasterGame.js';
@@ -34,6 +36,16 @@ import { MazePaintGame } from './games/maze-paint/MazePaintGame.js';
 import { PatternRecallGame } from './games/pattern-recall/PatternRecallGame.js';
 import { BitMergeGame } from './games/bit-merge/BitMergeGame.js';
 import { StackTowerGame } from './games/stack-tower/StackTowerGame.js';
+import { BrickBreakerGame } from './games/brick-breaker/BrickBreakerGame.js';
+import { SnakeGame } from './games/snake/SnakeGame.js';
+import { BugSweeperGame } from './games/bug-sweeper/BugSweeperGame.js';
+import { GemSwapGame } from './games/gem-swap/GemSwapGame.js';
+import { TypeStormGame } from './games/type-storm/TypeStormGame.js';
+import { CodeWordGame } from './games/code-word/CodeWordGame.js';
+import { BeatLanesGame } from './games/beat-lanes/BeatLanesGame.js';
+import { FirewallGame } from './games/firewall/FirewallGame.js';
+import { FourInARowGame } from './games/four-in-a-row/FourInARowGame.js';
+import { PocketGolfGame } from './games/pocket-golf/PocketGolfGame.js';
 
 
 // Vercel Web Analytics: cookieless visitor and page-view counts (only reports on the deployed site)
@@ -45,6 +57,12 @@ window.addEventListener('DOMContentLoaded', async () => {
   const engine = new Engine(container);
   const ui = new UIManager(engine);
   engine.ui = ui;
+  engine.onPlay = gameId => {
+    countPlay(gameId);
+    startPlaying(gameId);
+  };
+  const showLive = async () => ui.setLive(await fetchLive());
+  engine.onLobby = showLive;
 
   // Register the live game lineup
   // Order here is the order shown on the landing page and in the Switch game modal
@@ -57,6 +75,16 @@ window.addEventListener('DOMContentLoaded', async () => {
   engine.registry.register(BitMergeGame);
   engine.registry.register(StackTowerGame);
   engine.registry.register(CyberTanksGame);
+  engine.registry.register(BrickBreakerGame);
+  engine.registry.register(PocketGolfGame);
+  engine.registry.register(FirewallGame);
+  engine.registry.register(GemSwapGame);
+  engine.registry.register(SnakeGame);
+  engine.registry.register(BeatLanesGame);
+  engine.registry.register(FourInARowGame);
+  engine.registry.register(BugSweeperGame);
+  engine.registry.register(CodeWordGame);
+  engine.registry.register(TypeStormGame);
 
   initLandingMotion();
 
@@ -65,4 +93,10 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   // Live visitor count (quietly does nothing if the API is unavailable)
   showVisitorCount();
+
+  // Show on each card how many are playing right now
+  showLive();
+
+  // Put the most played games next to the featured one
+  ui.setPlays(await fetchPlays());
 });

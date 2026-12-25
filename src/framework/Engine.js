@@ -19,6 +19,8 @@ export class Engine {
 
     this.clock = new THREE.Clock();
     this.currentGame = null;
+    this._holds = new Set(); // dialogs that cover the game
+    this._heldGame = null; // the game they paused
     this.ui = null; // Assigned by bootstrap
     this.fps = 60;
     this._frameCount = 0;
@@ -108,6 +110,7 @@ export class Engine {
   }
 
   returnToLobby() {
+    this.onLobby?.();
     this.initLobby();
     if (this.ui) {
       this.ui.showLandingPage();
@@ -153,6 +156,26 @@ export class Engine {
     // 5. Start game
     game.start(mode || entry.modes[0]);
     this.clock.start();
+    this.onPlay?.(gameId);
+  }
+
+  /** Pauses the game while the dialog `who` is open. */
+  hold(who) {
+    this._holds.add(who);
+    const game = this.currentGame;
+    if (!game || game.isPaused) return; // already held, or paused by the player
+    game.pause();
+    this._heldGame = game;
+  }
+
+  /** Goes on with the game once no dialog is left. */
+  release(who) {
+    if (!this._holds.delete(who) || this._holds.size) return;
+    if (this._heldGame && this._heldGame === this.currentGame) {
+      this.input.update(); // the key that closed the dialog is not a move
+      this._heldGame.resume();
+    }
+    this._heldGame = null;
   }
 
   _clearScene() {
