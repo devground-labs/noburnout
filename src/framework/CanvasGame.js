@@ -81,7 +81,6 @@ export class CanvasGame extends BaseGame {
 
   start(mode) {
     super.start(mode);
-    this.input.update(); // forget the key press that launched the game
     this._begin();
   }
 
@@ -96,6 +95,7 @@ export class CanvasGame extends BaseGame {
   }
 
   _begin() {
+    this.input.update(); // forget the key press that launched or restarted the round
     this.isOver = false;
     this.overTime = 0;
     this.time = 0;
@@ -112,6 +112,8 @@ export class CanvasGame extends BaseGame {
   }
 
   update(dt, input) {
+    // Enter on a focused button presses that button, and is not a move in the game
+    if (input.buttonPressed) input.justPressed.Enter = input.justPressed.NumpadEnter = false;
     this._tickFx(dt);
     if (this.isOver) {
       this.overTime += dt;
