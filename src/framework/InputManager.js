@@ -6,6 +6,7 @@ export class InputManager {
   constructor() {
     this.keys = {};
     this.justPressed = {};
+    this.buttonPressed = false; // Enter was pressed on a focused button or link this frame
     this.mouse = { x: 0, y: 0, isDown: false, click: false };
 
     // P1 Virtual Joystick state (Touch)
@@ -29,6 +30,7 @@ export class InputManager {
       this.justPressed[e.code] = true;
     }
     this.keys[e.code] = true;
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target.closest?.('button, a')) this.buttonPressed = true;
     // Prevent scrolling for game controls. The landing page needs these keys to scroll
     // and to press its buttons.
     const onLanding = document.getElementById('landing-page')?.classList.contains('visible');
@@ -100,6 +102,7 @@ export class InputManager {
   update() {
     // Reset transient frame triggers
     this.justPressed = {};
+    this.buttonPressed = false;
     this.mouse.click = false;
     this.virtualP1.fireJustPressed = false;
   }
