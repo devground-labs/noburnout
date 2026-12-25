@@ -40,6 +40,11 @@ export class UIManager {
   }
 
   _bindShellEvents() {
+    // A click leaves the focus on the button, where Enter would press it again instead of playing
+    document.getElementById('arcade-navbar')?.addEventListener('click', e => {
+      if (e.detail) e.target.closest('button, a')?.blur();
+    });
+
     // Return to Lobby / Landing Page
     document.getElementById('btn-return-lobby')?.addEventListener('click', (e) => {
       e.preventDefault();
@@ -284,11 +289,13 @@ export class UIManager {
     if (!this.gamesModal) return;
     this.renderGameCards();
     this.gamesModal.classList.add('active');
+    this.engine.hold('games');
   }
 
   closeGamesModal() {
-    if (!this.gamesModal) return;
+    if (!this.gamesModal?.classList.contains('active')) return;
     this.gamesModal.classList.remove('active');
+    this._backToGame('games');
   }
 
   openHelpModal() {
@@ -309,11 +316,18 @@ export class UIManager {
       `).join('');
     }
     this.helpModal.classList.add('active');
+    this.engine.hold('help');
   }
 
   closeHelpModal() {
-    if (!this.helpModal) return;
+    if (!this.helpModal?.classList.contains('active')) return;
     this.helpModal.classList.remove('active');
+    this._backToGame('help');
+  }
+
+  _backToGame(dialog) {
+    if (this.engine.currentGame) document.activeElement?.blur(); // so Space and Enter go to the game
+    this.engine.release(dialog);
   }
 
   renderGameCards() {
