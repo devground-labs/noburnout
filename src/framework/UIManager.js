@@ -120,10 +120,10 @@ export class UIManager {
 
     // Close modals on escape
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        this.closeGamesModal();
-        this.closeHelpModal();
-      }
+      if (e.key !== 'Escape' || !document.querySelector('.modal-overlay.active')) return;
+      this.closeGamesModal();
+      this.closeHelpModal();
+      e.stopImmediatePropagation(); // this Escape was for the dialog, not the game
     });
   }
 
@@ -326,7 +326,8 @@ export class UIManager {
   }
 
   _backToGame(dialog) {
-    if (this.engine.currentGame) document.activeElement?.blur(); // so Space and Enter go to the game
+    // So Space and Enter go to the game, which may still be loading, and not to a hidden button
+    if (!this.engine.isLobby) document.activeElement?.blur();
     this.engine.release(dialog);
   }
 
