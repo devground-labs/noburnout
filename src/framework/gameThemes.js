@@ -46,6 +46,56 @@ export const GAME_THEMES = {
     blurb: 'Tap to drop each floor. Line them up and climb from morning into the stars.',
     icon: '<svg viewBox="0 0 32 32"><rect x="6" y="22" width="20" height="6" rx="1.5"/><rect x="8" y="15" width="16" height="6" rx="1.5"/><rect x="13" y="8" width="14" height="6" rx="1.5"/><path d="M20 3v5M10 25h.01M16 25h.01M22 25h.01M13 18h.01M19 18h.01"/></svg>'
   },
+  'brick-breaker': {
+    accent: '#f97316',
+    blurb: 'Bounce the ball, smash every brick and catch the power-ups on the way down.',
+    icon: '<svg viewBox="0 0 32 32"><rect x="4" y="5" width="7" height="5" rx="1.5"/><rect x="12.5" y="5" width="7" height="5" rx="1.5"/><rect x="21" y="5" width="7" height="5" rx="1.5"/><rect x="8" y="12" width="7" height="5" rx="1.5"/><circle cx="20" cy="20" r="2"/><path d="M10 27h12"/></svg>'
+  },
+  'snake': {
+    accent: '#84cc16',
+    blurb: 'Eat, grow and stay out of your own way. Wrap mode lets you leave through the walls.',
+    icon: '<svg viewBox="0 0 32 32"><path d="M6 25h9a4 4 0 0 0 0-8h-3a4 4 0 0 1 0-8h10"/><circle cx="24" cy="9" r="2.6"/><path d="M26.5 25h.01"/></svg>'
+  },
+  'bug-sweeper': {
+    accent: '#64748b',
+    blurb: 'Read the numbers, flag the bugs and clear the code without waking one.',
+    icon: '<svg viewBox="0 0 32 32"><ellipse cx="16" cy="18" rx="6" ry="8"/><path d="M16 11v14M11 6l3 4M21 6l-3 4M4 14l6 2M28 14l-6 2M4 25l6-3M28 25l-6-3"/></svg>'
+  },
+  'gem-swap': {
+    accent: '#d946ef',
+    blurb: 'Swap two gems, line up three and set off a chain. Zen mode never runs out of moves.',
+    icon: '<svg viewBox="0 0 32 32"><path d="M9 6h14l5 7-12 14L4 13z"/><path d="M4 13h24M12 13l4 14 4-14M12 13l4-7 4 7"/></svg>'
+  },
+  'type-storm': {
+    accent: '#0ea5e9',
+    blurb: 'Words are falling on the server. Type them away before they land.',
+    icon: '<svg viewBox="0 0 32 32"><rect x="3" y="14" width="26" height="13" rx="3"/><path d="M8 18.5h.01M13 18.5h.01M18 18.5h.01M23 18.5h.01M10 23h12M9 4v5M16 3v6M23 4v5"/></svg>'
+  },
+  'code-word': {
+    accent: '#eab308',
+    blurb: 'Five letters, six tries. How many words can you crack in a row?',
+    icon: '<svg viewBox="0 0 32 32"><rect x="3" y="11" width="8" height="10" rx="2"/><rect x="12" y="11" width="8" height="10" rx="2"/><rect x="21" y="11" width="8" height="10" rx="2"/><path d="M5.5 18l1.5-4 1.5 4M14.5 16h3M23.5 14.5l3 3M26.5 14.5l-3 3"/></svg>'
+  },
+  'beat-lanes': {
+    accent: '#f43f5e',
+    blurb: 'Catch the falling notes and play the tune yourself. Three songs, from chill to rush.',
+    icon: '<svg viewBox="0 0 32 32"><path d="M12 23V8l13-3v15"/><circle cx="9" cy="23" r="3"/><circle cx="22" cy="20" r="3"/><path d="M12 12l13-3"/></svg>'
+  },
+  'firewall': {
+    accent: '#10b981',
+    blurb: 'Malware is marching on your server. Place towers, upgrade them and hold the line.',
+    icon: '<svg viewBox="0 0 32 32"><path d="M16 3l11 4v8c0 7-5 11.5-11 14-6-2.5-11-7-11-14V7z"/><path d="M5.5 13h21M5.5 19.5h20M16 7v6M11 13v6.5M21 13v6.5M16 19.5V25"/></svg>'
+  },
+  'four-in-a-row': {
+    accent: '#2563eb',
+    blurb: 'Drop your discs and connect four. Beat the AI, or the person next to you.',
+    icon: '<svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="20" rx="4"/><circle cx="10.5" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="21.5" cy="12" r="2"/><circle cx="10.5" cy="20" r="2"/><circle cx="16" cy="20" r="2"/><circle cx="21.5" cy="20" r="2"/></svg>'
+  },
+  'pocket-golf': {
+    accent: '#22a06b',
+    blurb: 'Nine tiny holes with ramps, ponds and moving walls. Pull back, aim, putt.',
+    icon: '<svg viewBox="0 0 32 32"><path d="M13 25V4l11 5-11 5"/><path d="M6 25c0-2 4-3 9-3s11 1 11 3-5 3.5-10 3.5S6 27 6 25z"/></svg>'
+  },
   default: {
     accent: '#3b82f6',
     icon: '<svg viewBox="0 0 32 32"><rect x="4" y="10" width="24" height="13" rx="6"/><path d="M10 14v5M7.5 16.5h5M21 15.5h.01M24 18.5h.01"/></svg>'
