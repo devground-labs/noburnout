@@ -110,6 +110,7 @@ export class Engine {
   }
 
   returnToLobby() {
+    this.onLobby?.();
     this.initLobby();
     if (this.ui) {
       this.ui.showLandingPage();

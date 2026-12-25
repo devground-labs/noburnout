@@ -25,6 +25,7 @@ import { Engine } from './framework/Engine.js';
 import { UIManager } from './framework/UIManager.js';
 import { showVisitorCount } from './framework/visitors.js';
 import { countPlay, fetchPlays } from './framework/plays.js';
+import { initLive, setPlaying } from './framework/live.js';
 import { initLandingMotion } from './framework/landingMotion.js';
 import { CyberTanksGame } from './games/cyber-tanks/CyberTanksGame.js';
 import { AstroBlasterGame } from './games/astro-blaster/AstroBlasterGame.js';
@@ -56,7 +57,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   const engine = new Engine(container);
   const ui = new UIManager(engine);
   engine.ui = ui;
-  engine.onPlay = countPlay;
+  engine.onPlay = gameId => {
+    countPlay(gameId);
+    setPlaying(gameId);
+  };
+  engine.onLobby = () => setPlaying(null);
 
   // Register the live game lineup
   // Order here is the order shown on the landing page and in the Switch game modal
@@ -87,6 +92,9 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   // Live visitor count (quietly does nothing if the API is unavailable)
   showVisitorCount();
+
+  // Show on each card how many are playing right now
+  initLive(live => ui.setLive(live));
 
   // Put the most played games next to the featured one
   ui.setPlays(await fetchPlays());

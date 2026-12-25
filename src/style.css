@@ -478,6 +478,26 @@ html, body {
 .btn-arrow { transition: transform 0.2s ease; }
 .launch-card-btn:hover .btn-arrow { transform: translateX(5px); }
 
+/* How many are playing now: a sticker on the lower edge of the card's picture */
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 9px;
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  background: #5ee0a0;
+  color: var(--navy);
+  font: 700 0.88rem/1.1 var(--display);
+  white-space: nowrap;
+}
+.live-pill[hidden] { display: none; }
+.live-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--navy); animation: live-dot 1.6s ease-in-out infinite; }
+@keyframes live-dot { 50% { opacity: 0.25; } }
+.card-hero-banner .live-pill { position: absolute; right: 16px; bottom: -15px; transform: translateZ(40px); }
+.lp-top-game .card-hero-banner .live-pill { right: auto; left: 16px; bottom: 16px; }
+.lp-also-btn .live-pill { padding: 4px 9px 4px 7px; font-size: 0.8rem; }
+
 /* ---------- Popular games: the top pick, and the most played next to it ---------- */
 .lp-popular { padding-bottom: 0; }
 .lp-popular-grid { display: flex; align-items: stretch; gap: 30px; }
@@ -650,7 +670,7 @@ html, body {
 }
 @media (prefers-reduced-motion: reduce) {
   .landing-page { scroll-behavior: auto; }
-  .lp-eyebrow i, .lp-hero .lp-btn.primary { animation: none; }
+  .lp-eyebrow i, .lp-hero .lp-btn.primary, .live-pill::before { animation: none; }
   .lp-marquee-track { transform: none !important; }
 }
 

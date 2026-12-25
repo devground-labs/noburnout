@@ -1,6 +1,10 @@
 import { GAME_THEMES } from './gameThemes.js';
 import { bindGameCards, playLandingIntro } from './landingMotion.js';
 import { pickPopular, playsLabel } from './plays.js';
+import { liveLabel } from './live.js';
+
+// Filled in by setLive
+const livePill = id => `<span class="live-pill" data-live="${id}" hidden></span>`;
 
 /**
  * UIManager - High-tech cyberpunk arcade shell, landing page, and overlay manager.
@@ -35,6 +39,7 @@ export class UIManager {
 
     this.selectedModes = {}; // game id -> mode picked on its card (defaults to the first mode)
     this.plays = {}; // game id -> times played, once the server has answered
+    this.live = {}; // game id -> people playing it now
     this.filter = 'all';
     this.landingScroll = 0;
 
@@ -216,6 +221,7 @@ export class UIManager {
                 <span class="card-badge">${g.genre}</span>
                 <span class="card-badge meta">${g.players}</span>
               </div>
+              ${livePill(g.id)}
             </div>
 
             <div class="card-body">
@@ -292,6 +298,7 @@ export class UIManager {
         <div class="card-hero-banner" data-game="${g.id}">
           <div class="card-icon-wrap" aria-hidden="true">${theme.icon}</div>
           <span class="lp-top-tag">Top pick</span>
+          ${livePill(g.id)}
         </div>
         <div class="card-body">
           <h3 class="card-title">${g.name}</h3>
@@ -314,6 +321,7 @@ export class UIManager {
             <li><button type="button" class="lp-also-btn" data-game="${game.id}" style="--card-glow: ${t.accent};" aria-label="Play ${game.name}, ${playsLabel(n)}">
               <span class="lp-also-icon" aria-hidden="true">${t.icon}</span>
               <span class="lp-also-text"><b>${game.name}</b><small>${playsLabel(n)}</small></span>
+              ${livePill(game.id)}
               <svg class="btn-arrow" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h12m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button></li>`;
           }).join('')}
@@ -321,6 +329,21 @@ export class UIManager {
       </div>` : ''}
     `;
     this._bindPlayControls(container);
+    this._showLive();
+  }
+
+  /** Takes how many people are playing each game now, and updates the cards. */
+  setLive(live) {
+    this.live = live;
+    this._showLive();
+  }
+
+  _showLive() {
+    this.landingPage?.querySelectorAll('.live-pill').forEach(pill => {
+      const label = liveLabel(this.live[pill.dataset.live]);
+      pill.textContent = label;
+      pill.hidden = !label;
+    });
   }
 
   renderFilters(games) {
