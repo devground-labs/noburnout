@@ -13,10 +13,11 @@ import (
 )
 
 const (
-	liveKey = "noburnout:live" // sorted set: "<game>|<IP hash>|<tab>" -> when it last checked in
+	liveKey = "noburnout:live" // sorted set: "<game>|<IP hash>|<tab>" -> when the game was opened
 
-	// The page checks in every minute (src/framework/live.js); two missed ones and the player is gone.
-	liveFor = 150 * time.Second
+	// The page calls once, when a game is opened (src/framework/live.js), and does not say when the
+	// player leaves. So a player counts for about as long as a coffee break.
+	liveFor = 10 * time.Minute
 
 	// Most players counted per game from one address: enough for an office, too few to fake a crowd.
 	livePerIP = 10
@@ -32,9 +33,9 @@ var liveNow = time.Now // replaced in tests
 
 // ServeLive handles /api/live using the given Redis client.
 //
-//	GET  /api/live                          -> {"live": {"type-storm": N, ...}}, games being played now
-//	POST /api/live?game=<id>&tab=<tab>      -> this tab is playing the game, 204
-//	POST /api/live?game=<id>&tab=<tab>&left=1 -> this tab has left the game, 204
+//	GET  /api/live                     -> {"live": {"type-storm": N, ...}}, games being played now
+//	POST /api/live?game=<id>&tab=<tab> -> this tab has opened the game, 204; with &from=<id> it
+//	                                      is taken out of the game it played before
 func ServeLive(w http.ResponseWriter, r *http.Request, rdb *redis.Client) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -64,7 +65,7 @@ func ServeLive(w http.ResponseWriter, r *http.Request, rdb *redis.Client) {
 			writeJSON(w, http.StatusBadGateway, map[string]any{"error": "live counts unavailable"})
 			return
 		}
-		// One answer from the CDN serves everybody on the landing page for half a minute.
+		// One answer from the CDN serves everybody who opens the landing page within half a minute.
 		w.Header().Set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=30")
 		writeJSON(w, http.StatusOK, map[string]any{"live": countLive(members)})
 
@@ -79,17 +80,15 @@ func ServeLive(w http.ResponseWriter, r *http.Request, rdb *redis.Client) {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "unknown game or tab"})
 			return
 		}
-		member := game + "|" + hashIP(ip) + "|" + tab
-		var err error
-		if q.Get("left") != "" {
-			_, err = rdb.Pipelined(ctx, func(p redis.Pipeliner) error {
-				p.ZRem(ctx, liveKey, member)
-				p.ZRemRangeByScore(ctx, liveKey, "-inf", "("+oldest) // and those who left without a word
-				return nil
-			})
-		} else {
-			err = rdb.ZAdd(ctx, liveKey, redis.Z{Score: float64(now.Unix()), Member: member}).Err()
-		}
+		who := "|" + hashIP(ip) + "|" + tab
+		_, err := rdb.Pipelined(ctx, func(p redis.Pipeliner) error {
+			p.ZAdd(ctx, liveKey, redis.Z{Score: float64(now.Unix()), Member: game + who})
+			if from := q.Get("from"); from != game && slices.Contains(Games, from) {
+				p.ZRem(ctx, liveKey, from+who)
+			}
+			p.ZRemRangeByScore(ctx, liveKey, "-inf", "("+oldest)
+			return nil
+		})
 		if err != nil {
 			writeJSON(w, http.StatusBadGateway, map[string]any{"error": "live counts unavailable"})
 			return

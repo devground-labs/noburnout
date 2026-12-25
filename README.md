@@ -162,7 +162,7 @@ The same backend counts how often each game is played ([`api/plays.go`](api/play
 - Starting a game counts **once per person per game per day**, with the same hashed IP and origin check. Requests are limited to 30 per minute per IP.
 - The big card is our own pick, `FEATURED` in [`src/framework/plays.js`](src/framework/plays.js). Set it to `null` to give the spot to the most played game.
 - "Most played" next to it lists the top four of the other games, once they have at least 10 plays.
-- Each card also shows how many people are playing that game now ([`api/live.go`](api/live.go)). An open game checks in once a minute with a random id made up for that page load; background and idle tabs do not. Counts can be up to a minute or so behind, a player who disappears is dropped after two and a half minutes, and one address counts for at most 10 players per game. A game nobody is playing shows no badge.
+- Each card also shows how many people are playing that game now ([`api/live.go`](api/live.go)). Opening a game makes one call, with a random id made up for that page load. There is no further check-in, so a player counts for ten minutes, or until they open another game. The counts are read once each time the landing page is shown. One address counts for at most 10 players per game, and a game nobody is playing shows no badge.
 - A new game must be added to `Games` in [`counter/plays.go`](counter/plays.go) to be counted. `npm test` fails if it is missing.
 
 **Configuration** (environment variables, see [`.env.example`](.env.example)):

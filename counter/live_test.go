@@ -39,7 +39,7 @@ func setupLive(t *testing.T, limit int) (*redis.Client, *time.Time) {
 
 func TestLivePlayersComeAndGo(t *testing.T) {
 	rdb, now := setupLive(t, 100)
-	beat := func(game, tab, ip, more string) {
+	open := func(game, tab, ip, more string) {
 		t.Helper()
 		if code, body := live(t, rdb, http.MethodPost, "?game="+game+"&tab="+tab+more, ip, site); code != http.StatusNoContent {
 			t.Fatalf("%s %s: %d %s", game, tab, code, body)
@@ -53,23 +53,22 @@ func TestLivePlayersComeAndGo(t *testing.T) {
 	}
 
 	want(`{}`)
-	beat("type-storm", "aaaaaaaa", "1.1.1.1", "")
-	beat("type-storm", "aaaaaaaa", "1.1.1.1", "") // checking in again is still one player
-	beat("type-storm", "bbbbbbbb", "1.1.1.1", "") // a colleague on the same network
-	beat("snake", "cccccccc", "2.2.2.2", "")
+	open("type-storm", "aaaaaaaa", "1.1.1.1", "")
+	open("type-storm", "aaaaaaaa", "1.1.1.1", "") // opening it again is still one player
+	open("type-storm", "bbbbbbbb", "1.1.1.1", "") // a colleague on the same network
+	open("snake", "cccccccc", "2.2.2.2", "")
 	want(`{"snake":1,"type-storm":2}`)
 
-	beat("type-storm", "bbbbbbbb", "1.1.1.1", "&left=1")
-	want(`{"snake":1,"type-storm":1}`)
+	*now = now.Add(6 * time.Minute)
+	open("pinball", "bbbbbbbb", "1.1.1.1", "&from=type-storm") // moves over, not counted twice
+	want(`{"pinball":1,"snake":1,"type-storm":1}`)
 
-	*now = now.Add(2 * time.Minute)
-	beat("snake", "cccccccc", "2.2.2.2", "")
-	*now = now.Add(time.Minute) // the first player went quiet three minutes ago
-	want(`{"snake":1}`)
+	*now = now.Add(5 * time.Minute) // the others opened their game eleven minutes ago
+	want(`{"pinball":1}`)
 
-	beat("snake", "cccccccc", "2.2.2.2", "&left=1")
-	if n := rdb.ZCard(context.Background(), liveKey).Val(); n != 0 {
-		t.Fatalf("%d stale players left in Redis", n)
+	open("pinball", "bbbbbbbb", "1.1.1.1", "")
+	if n := rdb.ZCard(context.Background(), liveKey).Val(); n != 1 {
+		t.Fatalf("%d entries in Redis, want only the one still playing", n)
 	}
 }
 
