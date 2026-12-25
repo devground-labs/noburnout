@@ -91,6 +91,9 @@ html, body {
   transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
+/* iOS Safari paints this behind its status bar and toolbar. LobbyScene.js takes over once it runs. */
+body:has(.landing-page) { background: #38bdf8; }
+
 /* ---------- Navigation ---------- */
 .lp-nav {
   flex-shrink: 0;
@@ -170,7 +173,7 @@ html, body {
 
 /* ---------- Layout ---------- */
 .lp-container { position: relative; z-index: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; flex: 1 0 auto; }
-.lp-section { padding: 64px 0 40px; perspective: 1400px; }
+.lp-section { padding: 64px 0 40px; }
 .lp-section-head { margin-bottom: 28px; max-width: 680px; }
 .lp-kicker {
   display: inline-block;
@@ -365,8 +368,7 @@ html, body {
 .landing-games-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 34px 30px;
-  perspective: 1400px;
+  gap: 34px 30px; /* no perspective here: on a tall phone column it drags the raised icons out of their cards */
 }
 .landing-card[hidden] { display: none; }
 .landing-card { --card-glow: #3b82f6; position: relative; transform-style: preserve-3d; }
@@ -562,7 +564,7 @@ html, body {
 }
 
 /* ---------- Features ---------- */
-.lp-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; perspective: 1400px; }
+.lp-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; }
 .lp-feature { transform-style: preserve-3d; }
 .lp-feature-in {
   height: 100%;
@@ -1627,12 +1629,6 @@ a.nav-btn { text-decoration: none; }
 .nd-steer:first-child { left: 0; justify-content: flex-start; padding-left: 28px; }
 .nd-steer:last-child { right: 0; justify-content: flex-end; padding-right: 28px; }
 .nd-steer:active { background: rgba(255, 255, 255, 0.12); }
-@media (pointer: coarse) {
-  .nd-touch { display: block; }
-  .nd-restart kbd { display: none; }
-  .nd-speedo { bottom: auto; top: 92px; left: auto; right: 12px; transform: none; width: 150px; padding: 8px 12px 10px; }
-  .nd-speed-num { font-size: 2rem; }
-}
 @media (max-width: 1100px) {
   .nd-panel { top: 86px; }
 }
@@ -1654,6 +1650,13 @@ a.nav-btn { text-decoration: none; }
   .nd-over-card h1 { font-size: 1.6rem; margin: 0 0 6px; }
   .nd-over-score { font-size: 1.2rem; }
   .nd-over-stat { margin-bottom: 8px; }
+}
+/* Touch: after the size rules above, so their `bottom` can't stretch the speedometer down the screen */
+@media (pointer: coarse) {
+  .nd-touch { display: block; }
+  .nd-restart kbd { display: none; }
+  .nd-speedo { bottom: auto; top: 92px; left: auto; right: 12px; transform: none; width: 150px; padding: 8px 12px 10px; }
+  .nd-speed-num { font-size: 2rem; }
 }
 
 /* Overdrive: Rush Race (Road Rash-style) HUD */
@@ -2556,6 +2559,23 @@ a.nav-btn { text-decoration: none; }
 @media (pointer: coarse) {
   .mp-btn kbd { display: none; }
 }
+/* Phone on its side: board on the left, everything else beside it, so the board keeps the full height */
+@media (max-height: 520px) and (orientation: landscape) {
+  .mp-wrap {
+    --board: min(50vw, calc(100dvh - var(--nav) - 28px));
+    display: grid;
+    grid-template-columns: auto minmax(0, 300px);
+    grid-template-rows: repeat(5, auto) 1fr;
+    justify-content: center;
+    gap: 8px 28px;
+    max-width: none;
+  }
+  .mp-wrap > * { grid-column: 2; }
+  .mp-wrap > :is(.mp-board, .bm-board) { grid-column: 1; grid-row: 1 / span 6; }
+  .mp-board { width: calc(var(--board) * min(1, var(--cols) / var(--rows))); }
+  .mp-head, .pr-bar { width: 100%; }
+  .mp-msg { max-width: none; }
+}
 
 /* Cyber Tanks: compact HUD on phones so the arena stays visible */
 @media (max-width: 760px) {
@@ -2568,15 +2588,17 @@ a.nav-btn { text-decoration: none; }
     box-shadow: none;
   }
   .tank-status { min-width: 0; flex: 1; gap: 3px; }
-  .tank-header { font-size: 0.62rem; }
+  .tank-header { gap: 5px; font-size: 0.62rem; letter-spacing: 0.03em; white-space: nowrap; } /* one line, or the HUD grows into the announcer */
+  .tank-header.p1 > span:first-child::before, .tank-header.p2 > #p2Label::before { margin-right: 4px; }
+  .tank-score-badge { padding: 1px 6px; font-size: 0.58rem; letter-spacing: 0; }
   .tank-hp-bar-outer { height: 5px; }
   .tank-ammo-pip { width: 12px; height: 4px; }
-  .tank-vs-divider { font-size: 0.75rem; }
+  .tank-vs-divider { padding: 0; font-size: 0.75rem; white-space: nowrap; }
   .tank-vs-divider > * { font-size: 0.55rem; }
   .tank-top-actions { gap: 4px; }
   .tank-top-actions .tank-btn-icon { width: 30px; height: 30px; border-radius: 9px; }
-  .tank-top-actions .tank-nav-link-btn { padding: 4px 10px; font-size: 0.7rem; height: 30px; }
-  .tank-toast-center { top: 140px; padding: 8px 16px; }
+  .tank-top-actions .tank-nav-link-btn { padding: 4px 9px; font-size: 0.7rem; height: 30px; white-space: nowrap; }
+  .tank-toast-center { top: 150px; width: max-content; max-width: 92vw; padding: 8px 16px; }
 }
 
 /* Cyber Tanks: virtual joystick + damage flash */

@@ -362,6 +362,10 @@ export class LobbyScene {
     this.sun.material.color.copy(this.sunColors[i]).lerp(this.sunColors[i + 1], f);
     this.scene.background.copy(this.worldColors[i]).lerp(this.worldColors[i + 1], f);
     this.scene.fog.color.copy(this.scene.background);
+
+    // iOS Safari paints the page colour behind its status bar and toolbar, so keep it in step.
+    const page = this.scene.background.getStyle();
+    if (page !== this.pageColor) document.body.style.backgroundColor = this.pageColor = page;
   }
 
   // -------------------------------------------------------------------------
@@ -370,6 +374,7 @@ export class LobbyScene {
   dispose() {
     window.removeEventListener('pointermove', this._onPointer);
     document.removeEventListener('pointerleave', this._onLeave);
+    document.body.style.backgroundColor = 'var(--bg-primary)'; // dark behind the games
 
     const { scene, renderer, camera } = this;
     this.lights.forEach(l => scene.remove(l));
