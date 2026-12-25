@@ -8,5 +8,21 @@
   { "game": "pattern-recall", "name": "Pattern Recall", "mode": "Levels", "unit": "levels", "min": 1, "max": 40 },
   { "game": "bit-merge", "name": "Bit Merge", "mode": "Classic", "unit": "points", "min": 4, "max": 3932156 },
   { "game": "bit-merge", "name": "Bit Merge", "mode": "Roomy", "unit": "points", "min": 4, "max": 100000000 },
-  { "game": "stack-tower", "name": "Stack Tower", "mode": "Classic", "unit": "floors", "min": 1, "max": 5000 }
+  { "game": "stack-tower", "name": "Stack Tower", "mode": "Classic", "unit": "floors", "min": 1, "max": 5000 },
+  { "game": "brick-breaker", "name": "Brick Breaker", "mode": "Classic", "unit": "points", "min": 1, "max": 10000000 },
+  { "game": "snake", "name": "Loop Snake", "mode": "Classic", "unit": "points", "min": 1, "max": 7000 },
+  { "game": "snake", "name": "Loop Snake", "mode": "Wrap", "unit": "points", "min": 1, "max": 7000 },
+  { "game": "bug-sweeper", "name": "Bug Sweeper", "mode": "Easy", "unit": "time", "asc": true, "min": 1000, "max": 3600000 },
+  { "game": "bug-sweeper", "name": "Bug Sweeper", "mode": "Medium", "unit": "time", "asc": true, "min": 5000, "max": 7200000 },
+  { "game": "bug-sweeper", "name": "Bug Sweeper", "mode": "Hard", "unit": "time", "asc": true, "min": 10000, "max": 14400000 },
+  { "game": "gem-swap", "name": "Gem Swap", "mode": "Classic", "unit": "points", "min": 1, "max": 1000000 },
+  { "game": "type-storm", "name": "Type Storm", "mode": "Classic", "unit": "points", "min": 1, "max": 1000000 },
+  { "game": "type-storm", "name": "Type Storm", "mode": "Code", "unit": "points", "min": 1, "max": 1000000 },
+  { "game": "code-word", "name": "Code Word", "mode": "Classic", "unit": "words", "min": 1, "max": 469 },
+  { "game": "code-word", "name": "Code Word", "mode": "Tech", "unit": "words", "min": 1, "max": 176 },
+  { "game": "beat-lanes", "name": "Beat Lanes", "mode": "Chill", "unit": "points", "min": 1, "max": 25000 },
+  { "game": "beat-lanes", "name": "Beat Lanes", "mode": "Groove", "unit": "points", "min": 1, "max": 57400 },
+  { "game": "beat-lanes", "name": "Beat Lanes", "mode": "Rush", "unit": "points", "min": 1, "max": 74200 },
+  { "game": "firewall", "name": "Firewall", "mode": "Endless", "unit": "waves", "min": 1, "max": 100 },
+  { "game": "pocket-golf", "name": "Pocket Golf", "mode": "9 Holes", "unit": "strokes", "asc": true, "min": 9, "max": 90 }
 ]

@@ -7,10 +7,12 @@ import { toast } from './toast.js';
  */
 // Landing page filters, worked out from each game's metadata so new games sort themselves.
 const isPuzzle = g => /puzzle|memory/i.test(g.genre);
+const isStrategy = g => /strategy|board/i.test(g.genre);
 const FILTERS = [
   { id: 'all', label: 'All', test: () => true },
-  { id: 'action', label: 'Action', test: g => !isPuzzle(g) },
+  { id: 'action', label: 'Action', test: g => !isPuzzle(g) && !isStrategy(g) },
   { id: 'puzzle', label: 'Puzzles', test: isPuzzle },
+  { id: 'strategy', label: 'Strategy', test: isStrategy },
   { id: 'versus', label: '2 players', test: g => /2/.test(g.players) }
 ];
 
