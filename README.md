@@ -29,6 +29,7 @@ A high-performance, modular **3D Web Game Framework** built on **Three.js**, **C
 6. **Maze Paint** (`maze-paint`): a brain puzzle. Drag one unbroken path through every box of a patterned maze exactly once. Fifty levels of rising difficulty that unlock in order, with keyboard, mouse and touch support. Progress and best times are saved locally.
 7. **Pattern Recall** (`pattern-recall`): a memory puzzle. A pattern of boxes lights up, then vanishes, and you rebuild it from memory. Forty levels that get hard fast, with bigger grids, more boxes and less time. They unlock in order, with keyboard, mouse and touch support. Progress is saved locally.
 8. **Bit Merge** (`bit-merge`): a 2048-style merge puzzle. Slide the tiles, merge equal powers of two and ship 2048, then keep going. Flip the numbers between decimal, hex and binary. Modes: Classic (4x4) and Roomy (5x5). Swipe or arrow keys, with undo; your board and best score are saved locally.
+9. **Stack Tower** (`stack-tower`): a one-tap builder. A crane slides each floor over the tower; tap to drop it, and anything hanging over the edge is sliced off. Three perfect drops in a row start widening the tower again. The architecture changes every few floors as the sky climbs from morning to a starry night. Modes: Classic (a miss ends the tower) and Zen (never ends). Tap, click or press Space; best scores are saved locally.
 
 ---
 
