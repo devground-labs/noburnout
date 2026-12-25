@@ -88,7 +88,7 @@ export const GAME_THEMES = {
   },
   'four-in-a-row': {
     accent: '#2563eb',
-    blurb: 'Drop your discs and connect four. Beat the AI, or the person next to you.',
+    blurb: 'Drop your discs and line up four. Beat the AI, or the person next to you.',
     icon: '<svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="20" rx="4"/><circle cx="10.5" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="21.5" cy="12" r="2"/><circle cx="10.5" cy="20" r="2"/><circle cx="16" cy="20" r="2"/><circle cx="21.5" cy="20" r="2"/></svg>'
   },
   'pocket-golf': {
