@@ -36,7 +36,7 @@ For anything big, such as a new game, please open an issue first so we can agree
 Each game is a class that extends `BaseGame` and lives in `src/games/<your-game>/`. See "Adding a New Game to the Framework" in the [README](README.md) for the full steps. In short:
 
 1. Create `src/games/my-game/MyGame.js` extending `BaseGame` (`init`, `start`, `update`, `destroy`, `getHUDHtml`, `getControlsGuide`).
-2. Register it in `src/main.js` with `engine.registry.register(MyGame)`.
+2. Register it in `src/main.js` with `engine.registry.register(MyGame)`. Add its id to `Games` in `counter/plays.go`, so its plays are counted.
 3. Optionally add an accent colour and icon for its landing card in `GAME_THEMES` in `src/framework/gameThemes.js`.
 
 For a small 2D game, extend `CanvasGame` (`src/framework/CanvasGame.js`): it takes care of the canvas, scaling, stats, results and best scores.

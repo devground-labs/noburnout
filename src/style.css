@@ -478,6 +478,69 @@ html, body {
 .btn-arrow { transition: transform 0.2s ease; }
 .launch-card-btn:hover .btn-arrow { transform: translateX(5px); }
 
+/* ---------- Popular games: the top pick, and the most played next to it ---------- */
+.lp-popular { padding-bottom: 0; }
+.lp-popular-grid { display: flex; align-items: stretch; gap: 30px; }
+.lp-top-game, .lp-also { border-radius: 28px; background: #fff; border: 3px solid var(--navy); box-shadow: 8px 10px 0 var(--navy); }
+.lp-top-game { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(180px, 38%) 1fr; }
+.lp-top-game .card-hero-banner { height: auto; min-height: 280px; justify-content: center; align-items: center; border-radius: 24px 0 0 24px; border-bottom: 0; border-right: 3px solid var(--navy); }
+.lp-top-game .card-icon-wrap { width: 132px; height: 132px; border-radius: 34px; }
+.lp-top-game .card-icon-wrap svg { width: 72px; height: 72px; }
+.lp-top-game .card-hero-banner:hover .card-icon-wrap { transform: rotate(-5deg) scale(1.05); }
+.lp-top-tag {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 9px 12px 7px;
+  border: 3px solid var(--navy);
+  border-radius: 10px;
+  background: var(--yellow);
+  color: var(--navy);
+  font: 400 0.68rem/1 var(--pixel);
+}
+.lp-top-game .card-body { padding: 28px 30px 32px; }
+.lp-top-game .card-title { font-size: clamp(2rem, 3.6vw, 2.8rem); }
+.lp-top-game .card-desc { margin-bottom: 14px; font-size: 1.08rem; }
+.lp-top-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.lp-also { flex: 0 0 340px; padding: 22px 20px; }
+.lp-also h3 { margin: 0 4px 14px; font: 700 1.35rem/1.1 var(--display); color: var(--navy); }
+.lp-also ul { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.lp-also-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 14px 8px 8px;
+  border: 2px solid var(--navy);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--navy);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.lp-also-btn:hover { background: #dff3ff; }
+.lp-also-btn:hover .btn-arrow { transform: translateX(4px); }
+.lp-also-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--navy); border-radius: 12px; background: var(--card-glow); }
+.lp-also-icon svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.lp-also-text { flex: 1; min-width: 0; }
+.lp-also-text b { display: block; font: 600 1.08rem/1.2 var(--display); }
+.lp-also-text small { font-size: 0.86rem; font-weight: 600; color: var(--ink-soft); }
+@media (max-width: 960px) {
+  .lp-popular-grid { flex-direction: column; }
+  .lp-top-game, .lp-also { flex: none; }
+}
+@media (max-width: 600px) {
+  .lp-top-game { grid-template-columns: 1fr; }
+  .lp-top-game .card-hero-banner { min-height: 150px; border-radius: 24px 24px 0 0; border-right: 0; border-bottom: 3px solid var(--navy); }
+  .lp-top-tag { top: 10px; left: 10px; padding: 7px 8px 5px; font-size: 0.5rem; }
+  .lp-top-game .card-icon-wrap { width: 92px; height: 92px; border-radius: 26px; }
+  .lp-top-game .card-icon-wrap svg { width: 52px; height: 52px; }
+  .lp-top-game .card-body { padding: 20px 18px 24px; }
+}
+
 /* ---------- Features ---------- */
 .lp-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; perspective: 1400px; }
 .lp-feature { transform-style: preserve-3d; }

@@ -157,6 +157,13 @@ The landing page shows a live visitor count, served by a small Go function ([`ap
 - Requests are limited to 20 per minute per IP (in memory, before Redis is touched), and POSTs from other origins are rejected. For stronger protection, add a rate-limit rule for `/api/visitors` in the Vercel Firewall.
 - If the API or Redis is unavailable, the page quietly shows its default tile instead.
 
+The same backend counts how often each game is played ([`api/plays.go`](api/plays.go)), for the "Popular games" section at the top of the page:
+
+- Starting a game counts **once per person per game per day**, with the same hashed IP and origin check. Requests are limited to 30 per minute per IP.
+- The big card is our own pick, `FEATURED` in [`src/framework/plays.js`](src/framework/plays.js). Set it to `null` to give the spot to the most played game.
+- "Most played" next to it lists the top four of the other games, once they have at least 10 plays.
+- A new game must be added to `Games` in [`counter/plays.go`](counter/plays.go) to be counted. `npm test` fails if it is missing.
+
 **Configuration** (environment variables, see [`.env.example`](.env.example)):
 
 | Variable | Required | Purpose |

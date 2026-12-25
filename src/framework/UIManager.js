@@ -1,5 +1,6 @@
 import { GAME_THEMES } from './gameThemes.js';
 import { bindGameCards, playLandingIntro } from './landingMotion.js';
+import { pickPopular, playsLabel } from './plays.js';
 
 /**
  * UIManager - High-tech cyberpunk arcade shell, landing page, and overlay manager.
@@ -33,6 +34,7 @@ export class UIManager {
     this.landingSoundBtn = document.getElementById('landing-sound-toggle');
 
     this.selectedModes = {}; // game id -> mode picked on its card (defaults to the first mode)
+    this.plays = {}; // game id -> times played, once the server has answered
     this.filter = 'all';
     this.landingScroll = 0;
 
@@ -203,7 +205,6 @@ export class UIManager {
     if (countEl) countEl.textContent = games.length;
 
     container.innerHTML = games.map(g => {
-      const currentSelectedMode = this.selectedModes[g.id] || g.modes[0];
       const theme = GAME_THEMES[g.id] || GAME_THEMES.default;
 
       return `
@@ -221,17 +222,7 @@ export class UIManager {
               <h3 class="card-title">${g.name}</h3>
               <p class="card-desc">${theme.blurb || g.description}</p>
 
-              ${g.modes.length > 1 ? `
-              <div class="mode-options" id="modes-${g.id}" role="group" aria-label="${g.name} mode">
-                ${g.modes.map(mode => `
-                  <button type="button" class="mode-chip" data-game="${g.id}" data-mode="${mode}" aria-pressed="${mode === currentSelectedMode}">${mode}</button>
-                `).join('')}
-              </div>` : ''}
-
-              <button type="button" class="launch-card-btn" data-game="${g.id}" aria-label="Play ${g.name}">
-                <span>Play</span>
-                <svg class="btn-arrow" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h12m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
+              ${this._playControls(g)}
             </div>
             <span class="card-sheen" aria-hidden="true"></span>
           </div>
@@ -242,21 +233,94 @@ export class UIManager {
     bindGameCards(container, games.map(g => g.name));
 
     this.renderFilters(games);
+    this._bindPlayControls(container);
+    this.renderPopular();
+  }
 
-    // Mode chips
+  // The mode chips and Play button of a card
+  _playControls(g) {
+    const selected = this.selectedModes[g.id] || g.modes[0];
+    return `
+      ${g.modes.length > 1 ? `
+      <div class="mode-options" role="group" aria-label="${g.name} mode">
+        ${g.modes.map(mode => `
+          <button type="button" class="mode-chip" data-game="${g.id}" data-mode="${mode}" aria-pressed="${mode === selected}">${mode}</button>
+        `).join('')}
+      </div>` : ''}
+
+      <button type="button" class="launch-card-btn" data-game="${g.id}" aria-label="Play ${g.name}">
+        <span>Play</span>
+        <svg class="btn-arrow" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h12m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    `;
+  }
+
+  _bindPlayControls(container) {
     container.querySelectorAll('.mode-chip').forEach(chip => {
       chip.addEventListener('click', () => {
-        this.selectedModes[chip.dataset.game] = chip.dataset.mode;
-        chip.parentElement.querySelectorAll('.mode-chip').forEach(c => {
-          c.setAttribute('aria-pressed', String(c === chip));
+        const { game, mode } = chip.dataset;
+        this.selectedModes[game] = mode;
+        // A popular game has two cards on the page: keep them the same
+        this.landingPage.querySelectorAll(`.mode-chip[data-game="${game}"]`).forEach(c => {
+          c.setAttribute('aria-pressed', String(c.dataset.mode === mode));
         });
       });
     });
 
     // Launch from the Play button, or from the card's picture
-    container.querySelectorAll('.launch-card-btn, .card-hero-banner').forEach(el => {
+    container.querySelectorAll('.launch-card-btn, .card-hero-banner, .lp-also-btn').forEach(el => {
       el.addEventListener('click', () => this.launchFromLanding(el.dataset.game));
     });
+  }
+
+  /** Takes the play counts from the server and shows the most played games. */
+  setPlays(plays) {
+    this.plays = plays;
+    this.renderPopular();
+  }
+
+  renderPopular() {
+    const container = document.getElementById('lp-popular-grid');
+    if (!container) return;
+    const { featured, others } = pickPopular(this.engine.registry.getAll(), this.plays);
+    const g = featured.game;
+    const theme = GAME_THEMES[g.id] || GAME_THEMES.default;
+    const plays = playsLabel(featured.plays);
+
+    container.innerHTML = `
+      <article class="lp-top-game" style="--card-glow: ${theme.accent};">
+        <div class="card-hero-banner" data-game="${g.id}">
+          <div class="card-icon-wrap" aria-hidden="true">${theme.icon}</div>
+          <span class="lp-top-tag">Top pick</span>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">${g.name}</h3>
+          <p class="card-desc">${theme.blurb || g.description}</p>
+          <div class="lp-top-meta">
+            <span class="card-badge">${g.genre}</span>
+            <span class="card-badge meta">${g.players}</span>
+            ${plays ? `<span class="card-badge">${plays}</span>` : ''}
+          </div>
+          ${this._playControls(g)}
+        </div>
+      </article>
+      ${others.length ? `
+      <div class="lp-also">
+        <h3>Most played</h3>
+        <ul>
+          ${others.map(({ game, plays: n }) => {
+            const t = GAME_THEMES[game.id] || GAME_THEMES.default;
+            return `
+            <li><button type="button" class="lp-also-btn" data-game="${game.id}" style="--card-glow: ${t.accent};" aria-label="Play ${game.name}, ${playsLabel(n)}">
+              <span class="lp-also-icon" aria-hidden="true">${t.icon}</span>
+              <span class="lp-also-text"><b>${game.name}</b><small>${playsLabel(n)}</small></span>
+              <svg class="btn-arrow" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h12m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button></li>`;
+          }).join('')}
+        </ul>
+      </div>` : ''}
+    `;
+    this._bindPlayControls(container);
   }
 
   renderFilters(games) {

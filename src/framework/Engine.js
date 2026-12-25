@@ -155,6 +155,7 @@ export class Engine {
     // 5. Start game
     game.start(mode || entry.modes[0]);
     this.clock.start();
+    this.onPlay?.(gameId);
   }
 
   /** Pauses the game while the dialog `who` is open. */
