@@ -53,6 +53,7 @@ export class TypeStormGame extends CanvasGame {
   reset() {
     this.storm = createStorm(this.currentMode);
     this.hardKeys = false; // whether real keys were used on a touch device
+    this.sawKeyboard = false; // some keyboards never show up in the page's measurements
     this.bolts = [];
     this.wobble = 0; // of the locked word, after a typo
     this.ouch = 0; // of the server, after a hit
@@ -69,14 +70,22 @@ export class TypeStormGame extends CanvasGame {
   _focusField() {
     if (!this.touch || !this.accepting) return;
     // A keyboard that was put away leaves the field focused, and only a new focus brings it back
-    const vv = window.visualViewport;
-    if (vv && vv.height > window.innerHeight * 0.85) this.field.blur();
+    if (!this.keyboardUp) this.field.blur();
     this.field.focus({ preventScroll: true });
   }
 
-  /** On touch devices the storm waits until the keyboard is up. */
+  /** Whether a phone's keyboard covers part of the page. */
+  get keyboardUp() {
+    const vv = window.visualViewport;
+    return !!vv && vv.height <= window.innerHeight * 0.85;
+  }
+
+  /** On touch devices the storm waits until the keyboard is up, also after it was put away. */
   get waiting() {
-    return this.touch && !this.hardKeys && document.activeElement !== this.field;
+    if (!this.touch || this.hardKeys) return false;
+    if (document.activeElement !== this.field) return true;
+    if (this.keyboardUp) this.sawKeyboard = true;
+    return this.sawKeyboard && !this.keyboardUp;
   }
 
   _onKey(e) {
@@ -90,6 +99,7 @@ export class TypeStormGame extends CanvasGame {
     // Phone keyboards that report no key here are read from the field instead
     if (e.key.length !== 1 || e.key === ' ') return;
     e.preventDefault();
+    if (inField && this.sawKeyboard && !this.keyboardUp) this.hardKeys = true;
     if (!inField) {
       this.hardKeys = true;
       document.activeElement?.blur?.(); // a clicked navbar button would react to later keys
