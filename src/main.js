@@ -35,6 +35,16 @@ import { MazePaintGame } from './games/maze-paint/MazePaintGame.js';
 import { PatternRecallGame } from './games/pattern-recall/PatternRecallGame.js';
 import { BitMergeGame } from './games/bit-merge/BitMergeGame.js';
 import { StackTowerGame } from './games/stack-tower/StackTowerGame.js';
+import { BrickBreakerGame } from './games/brick-breaker/BrickBreakerGame.js';
+import { SnakeGame } from './games/snake/SnakeGame.js';
+import { BugSweeperGame } from './games/bug-sweeper/BugSweeperGame.js';
+import { GemSwapGame } from './games/gem-swap/GemSwapGame.js';
+import { TypeStormGame } from './games/type-storm/TypeStormGame.js';
+import { CodeWordGame } from './games/code-word/CodeWordGame.js';
+import { BeatLanesGame } from './games/beat-lanes/BeatLanesGame.js';
+import { FirewallGame } from './games/firewall/FirewallGame.js';
+import { FourInARowGame } from './games/four-in-a-row/FourInARowGame.js';
+import { PocketGolfGame } from './games/pocket-golf/PocketGolfGame.js';
 
 
 // Vercel Web Analytics: cookieless visitor and page-view counts (only reports on the deployed site)
@@ -58,6 +68,16 @@ window.addEventListener('DOMContentLoaded', async () => {
   engine.registry.register(BitMergeGame);
   engine.registry.register(StackTowerGame);
   engine.registry.register(CyberTanksGame);
+  engine.registry.register(BrickBreakerGame);
+  engine.registry.register(PocketGolfGame);
+  engine.registry.register(FirewallGame);
+  engine.registry.register(GemSwapGame);
+  engine.registry.register(SnakeGame);
+  engine.registry.register(BeatLanesGame);
+  engine.registry.register(FourInARowGame);
+  engine.registry.register(BugSweeperGame);
+  engine.registry.register(CodeWordGame);
+  engine.registry.register(TypeStormGame);
 
   // Accounts, leaderboards and feedback (optional; games never depend on it)
   new Social(engine);

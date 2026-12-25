@@ -16,6 +16,7 @@ cd noburnout
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # production build into dist/
+npm test         # rules of the 2D games
 go test ./...    # backend tests
 ```
 
@@ -36,7 +37,9 @@ Each game is a class that extends `BaseGame` and lives in `src/games/<your-game>
 
 1. Create `src/games/my-game/MyGame.js` extending `BaseGame` (`init`, `start`, `update`, `destroy`, `getHUDHtml`, `getControlsGuide`).
 2. Register it in `src/main.js` with `engine.registry.register(MyGame)`.
-3. Optionally add an accent colour and icon for its landing card in `GAME_THEMES` in `src/framework/UIManager.js`.
+3. Optionally add an accent colour and icon for its landing card in `GAME_THEMES` in `src/framework/gameThemes.js`.
+
+For a small 2D game, extend `CanvasGame` (`src/framework/CanvasGame.js`): it takes care of the canvas, scaling, stats, results and best scores.
 
 Games that own their own scene, camera and HUD (like Overdrive and Cyber-Runner) are a good pattern to copy: set `this.hasCustomRender = true` and render with your own camera.
 

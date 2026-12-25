@@ -29,14 +29,14 @@ export function openPanel(name, social, then = null) {
     dialog.remove();
     if (current !== dialog) return; // replaced by another dialog
     current = null;
-    social.resumeGame();
+    social.engine.release?.('social');
     if (social.engine.currentGame) document.activeElement?.blur(); // Space goes back to the game
   });
 
   current = dialog;
   previous?.close();
   document.body.append(dialog);
-  social.pauseGame();
+  social.engine.hold?.('social'); // the leaderboard page has no game to hold
   dialog.showModal();
   dialog.querySelector('[data-focus]')?.focus();
 }

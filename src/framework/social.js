@@ -69,7 +69,6 @@ export class Social extends EventTarget {
     this.best = new Map(); // board -> best score the server has confirmed or is being sent
     this.unsent = loadUnsent(); // board -> best score still to send (signed out, or offline)
     this.invited = false;
-    this.pausedGame = null;
 
     engine.onScore = s => this.report(s);
     document.querySelectorAll('[data-social]').forEach(btn => {
@@ -237,18 +236,5 @@ export class Social extends EventTarget {
     } finally {
       this.opening = false;
     }
-  }
-
-  /** Holds the current game while a dialog covers it. */
-  pauseGame() {
-    const game = this.engine.currentGame;
-    if (!game || game.isPaused || this.pausedGame) return;
-    game.pause();
-    this.pausedGame = game;
-  }
-
-  resumeGame() {
-    if (this.pausedGame && this.pausedGame === this.engine.currentGame) this.pausedGame.resume();
-    this.pausedGame = null;
   }
 }

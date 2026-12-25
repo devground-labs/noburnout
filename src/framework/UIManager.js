@@ -7,10 +7,12 @@ import { toast } from './toast.js';
  */
 // Landing page filters, worked out from each game's metadata so new games sort themselves.
 const isPuzzle = g => /puzzle|memory/i.test(g.genre);
+const isStrategy = g => /strategy|board/i.test(g.genre);
 const FILTERS = [
   { id: 'all', label: 'All', test: () => true },
-  { id: 'action', label: 'Action', test: g => !isPuzzle(g) },
+  { id: 'action', label: 'Action', test: g => !isPuzzle(g) && !isStrategy(g) },
   { id: 'puzzle', label: 'Puzzles', test: isPuzzle },
+  { id: 'strategy', label: 'Strategy', test: isStrategy },
   { id: 'versus', label: '2 players', test: g => /2/.test(g.players) }
 ];
 
@@ -38,6 +40,11 @@ export class UIManager {
   }
 
   _bindShellEvents() {
+    // A click leaves the focus on the button, where Enter would press it again instead of playing
+    document.getElementById('arcade-navbar')?.addEventListener('click', e => {
+      if (e.detail) e.target.closest('button, a')?.blur();
+    });
+
     // Return to Lobby / Landing Page
     document.getElementById('btn-return-lobby')?.addEventListener('click', (e) => {
       e.preventDefault();
@@ -113,10 +120,10 @@ export class UIManager {
 
     // Close modals on escape
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        this.closeGamesModal();
-        this.closeHelpModal();
-      }
+      if (e.key !== 'Escape' || !document.querySelector('.modal-overlay.active')) return;
+      this.closeGamesModal();
+      this.closeHelpModal();
+      e.stopImmediatePropagation(); // this Escape was for the dialog, not the game
     });
   }
 
@@ -282,11 +289,13 @@ export class UIManager {
     if (!this.gamesModal) return;
     this.renderGameCards();
     this.gamesModal.classList.add('active');
+    this.engine.hold('games');
   }
 
   closeGamesModal() {
-    if (!this.gamesModal) return;
+    if (!this.gamesModal?.classList.contains('active')) return;
     this.gamesModal.classList.remove('active');
+    this._backToGame('games');
   }
 
   openHelpModal() {
@@ -307,11 +316,19 @@ export class UIManager {
       `).join('');
     }
     this.helpModal.classList.add('active');
+    this.engine.hold('help');
   }
 
   closeHelpModal() {
-    if (!this.helpModal) return;
+    if (!this.helpModal?.classList.contains('active')) return;
     this.helpModal.classList.remove('active');
+    this._backToGame('help');
+  }
+
+  _backToGame(dialog) {
+    // So Space and Enter go to the game, which may still be loading, and not to a hidden button
+    if (!this.engine.isLobby) document.activeElement?.blur();
+    this.engine.release(dialog);
   }
 
   renderGameCards() {
