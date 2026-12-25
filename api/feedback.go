@@ -7,7 +7,7 @@ import (
 	"github.com/devground-labs/noburnout/counter"
 )
 
-// Chat serves /api/chat.
-func Chat(w http.ResponseWriter, r *http.Request) {
-	arcade.Chat(w, r, counter.Client())
+// Feedback serves /api/feedback.
+func Feedback(w http.ResponseWriter, r *http.Request) {
+	arcade.Feedback(w, r, counter.Client())
 }

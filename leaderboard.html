@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaderboard · NoBurnout</title>
+  <meta name="description" content="All-time best scores for every NoBurnout game.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div class="landing-page lb-page" tabindex="-1">
+    <a class="lp-skip" href="#lb-main">Skip to scores</a>
+    <header class="lp-nav">
+      <div class="lp-nav-inner">
+        <a class="lp-brand" href="/" aria-label="NoBurnout home">
+          <svg class="lp-logo" viewBox="0 0 32 32" aria-hidden="true">
+            <defs><linearGradient id="lpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs>
+            <rect width="32" height="32" rx="9" fill="url(#lpg)"/>
+            <path d="M12.5 9.5v13l11-6.5z" fill="#fff"/>
+          </svg>
+          <span>NoBurnout</span>
+        </a>
+        <nav class="lp-links" aria-label="Site">
+          <a href="/">Games</a>
+          <a href="/leaderboard.html" aria-current="page">Leaderboard</a>
+        </nav>
+        <div class="landing-header-actions">
+          <button class="nav-btn icon-btn" data-social="feedback" title="Feedback" aria-label="Feedback"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9.5h8M8 12.5h5"/></svg></button>
+          <button class="nav-btn icon-btn" data-social="account" title="Sign in or create an account" aria-label="Sign in or create an account"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="lp-container lb-main" id="lb-main" tabindex="-1">
+      <div class="lp-section-head">
+        <h1>Leaderboard</h1>
+        <p>All-time bests, top 10 for every game.</p>
+      </div>
+      <p class="lb-status" id="lb-status" role="status">Loading scores…</p>
+      <button type="button" class="lp-btn primary" id="lb-join" data-social="account" hidden>Sign in to save your scores</button>
+      <div class="lb-grid" id="lb-grid"></div>
+    </main>
+
+    <footer class="lp-footer">
+      <span>© NoBurnout · Take breaks. Ship better.</span>
+      <nav class="lp-footer-links" aria-label="Footer"><a href="/">Back to the games</a></nav>
+    </footer>
+  </div>
+
+  <div id="toast-container" role="status"></div>
+  <script type="module" src="/src/leaderboard.js"></script>
+</body>
+</html>

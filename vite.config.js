@@ -5,13 +5,14 @@ export default defineConfig({
   server: {
     port: Number(process.env.PORT) || 5173,
     open: false,
-    // Local visitor-counter API: run `go run ./cmd/dev` (needs REDIS_URL)
+    // Local API, started by `npm run dev` (uses local Redis by default)
     proxy: { '/api': 'http://localhost:8787' }
   },
   build: {
     target: 'esnext',
     outDir: 'dist',
     assetsDir: 'assets',
-    sourcemap: false
+    sourcemap: false,
+    rollupOptions: { input: ['index.html', 'leaderboard.html'] }
   }
 });

@@ -137,15 +137,15 @@ npm run dev
 
 ---
 
-## 👤 Accounts, leaderboards and chat
+## 👤 Accounts, leaderboards and feedback
 
 All optional: every game works without an account, and the page works without the API. The code is in [`arcade`](arcade) (Go) and `src/framework/social*.js`, and it uses the same Redis database as the visitor counter.
 
-- **Accounts** are a username and a password, with no email. That also means a forgotten password cannot be reset. Passwords are hashed with Argon2id; sessions last 30 days in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, and Redis stores only a hash of the token. Players can change their password (which signs out other devices) or delete their account with its scores and messages.
-- **Leaderboards** keep each player's all-time best. They are listed in [`arcade/boards.json`](arcade/boards.json), which the server and the page share. To add one, add a line there and call `this.reportScore(score)` when a round ends. Scores are computed in the browser, so they can be faked: the server refuses impossible values, and admins can remove the rest.
-- **Chat** is one public room. It keeps the last 200 messages and shows 50. The page polls every 4 seconds while the chat is open and visible, and the CDN answers most of that.
-- **Limits**: 120 requests per minute per IP in memory, then Redis-backed limits on sign-up, sign-in, scores and messages. IPs are only stored as keyed hashes, for an hour at most.
-- **Admins**: create the account first, then add its name to `ADMIN_USERS`. Admins can delete any message, mute a player for a day and remove scores. Names in the list cannot be signed up, so nobody can claim them.
+- **Accounts** are a username and a password, with no email. That also means a forgotten password cannot be reset. Passwords are hashed with Argon2id; sessions last 30 days in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, and Redis stores only a hash of the token. Players can change their password (which signs out other devices) or delete their account with its scores and feedback.
+- **Leaderboards** have their own page (`leaderboard.html`), which loads none of the game code and shows every board from one API call. They keep each player's all-time best. They are listed in [`arcade/boards.json`](arcade/boards.json), which the server and the page share. To add one, add a line there and call `this.reportScore(score)` when a round ends. Scores are computed in the browser, so they can be faked: the server refuses impossible values, and admins can remove the rest.
+- **Feedback** is a private conversation between a player and the admin. Players see only their own, and an admin's username is never shown to them. The last 200 messages of each conversation are kept. The page checks for new ones every 10 seconds while the dialog is open and visible, and these responses are never cached.
+- **Limits**: a player can send 5 messages in any 60 seconds. There are also limits on sign-up, sign-in and scores, and 120 requests per minute per IP in memory. IPs are only stored as keyed hashes, for an hour at most.
+- **Admin**: create the account on the site first, then set `ADMIN_USERS` to its username and redeploy. That account gets the feedback inbox and can reply, mute a player for a day and remove scores. The name is reserved from then on: nobody can sign up with it, even if the account is deleted.
 
 Accounts live only in Redis, so use a database with **eviction turned off** and **backups turned on**.
 
@@ -166,17 +166,16 @@ The landing page shows a live visitor count, served by a small Go function ([`ap
 | `REDIS_URL` | yes | `redis://` or `rediss://` connection string |
 | `VISITOR_SALT` | no | secret for hashing IPs (defaults to a hash of `REDIS_URL`) |
 | `ALLOWED_HOSTS` | no | extra trusted hostnames whose pages may call the API |
-| `ADMIN_USERS` | no | usernames that may moderate chat and leaderboards |
+| `ADMIN_USERS` | no | username of the admin, who answers feedback and can remove scores |
 
 **Run it locally** (needs Go and a Redis instance):
 
 ```bash
-REDIS_URL=redis://localhost:6379 go run ./cmd/dev   # API on :8787
-npm run dev                                          # Vite proxies /api to it
+npm run dev       # Vite on :5173 plus the API on :8787 (Redis on localhost:6379 unless REDIS_URL is set)
 go test ./...                                        # backend tests
 ```
 
-Without it the site still works; the counter tile stays on its default, and accounts, leaderboards and chat say they are unavailable.
+Without it the site still works; the counter tile stays on its default, and accounts, leaderboards and feedback say they are unavailable.
 
 ---
 

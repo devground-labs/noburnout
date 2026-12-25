@@ -27,12 +27,13 @@
         </a>
         <nav class="lp-links" aria-label="Sections">
           <a href="#lp-games" data-scroll="lp-games">Games</a>
+          <a class="lp-link-wide" href="/leaderboard.html">Leaderboard</a>
           <a class="lp-link-wide" href="#lp-features" data-scroll="lp-features">Why NoBurnout</a>
           <a class="lp-link-wide" href="#lp-contribute" data-scroll="lp-contribute">Contribute</a>
         </nav>
         <div class="landing-header-actions">
-          <button class="nav-btn icon-btn" data-social="leaderboard" title="Leaderboard" aria-label="Leaderboard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 15v4M8 20h8"/></svg></button>
-          <button class="nav-btn icon-btn" data-social="chat" title="Chat" aria-label="Chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9.5h8M8 12.5h5"/></svg></button>
+          <a class="nav-btn icon-btn" href="/leaderboard.html" title="Leaderboard" aria-label="Leaderboard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 15v4M8 20h8"/></svg></a>
+          <button class="nav-btn icon-btn" data-social="feedback" title="Feedback" aria-label="Feedback"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9.5h8M8 12.5h5"/></svg></button>
           <button class="nav-btn icon-btn" data-social="account" title="Sign in or create an account" aria-label="Sign in or create an account"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
           <button class="nav-btn icon-btn" id="landing-sound-toggle" title="Toggle Sound" aria-label="Toggle sound"><svg class="ic ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="ic ic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg></button>
           <button class="nav-btn icon-btn" id="landing-fullscreen" title="Toggle Fullscreen" aria-label="Toggle fullscreen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -140,6 +141,7 @@
       <span>© NoBurnout · Take breaks. Ship better.</span>
       <nav class="lp-footer-links" aria-label="Footer">
         <a href="#lp-games" data-scroll="lp-games">Games</a>
+        <a href="/leaderboard.html">Leaderboard</a>
         <a href="#lp-features" data-scroll="lp-features">Why NoBurnout</a>
         <a href="#lp-contribute" data-scroll="lp-contribute">Contribute</a>
         <a href="https://github.com/devground-labs/noburnout/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer">Report an issue</a>
@@ -180,8 +182,8 @@
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h8v7a4 4 0 0 1-8 0zM9 5l1.5 2M15 5l-1.5 2M4 12h4M16 12h4M5 18l3-2M19 18l-3-2"/></svg><span class="btn-label">Report issue</span>
       </a>
       <span class="nav-sep v" aria-hidden="true"></span>
-      <button class="nav-btn icon-btn" data-social="leaderboard" title="Leaderboard" aria-label="Leaderboard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 15v4M8 20h8"/></svg></button>
-      <button class="nav-btn icon-btn" data-social="chat" title="Chat" aria-label="Chat" id="btn-game-chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9.5h8M8 12.5h5"/></svg></button>
+      <a class="nav-btn icon-btn" id="btn-game-leaderboard" href="/leaderboard.html" target="_blank" rel="noopener" title="Leaderboard (opens in a new tab)" aria-label="Leaderboard (opens in a new tab)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 15v4M8 20h8"/></svg></a>
+      <button class="nav-btn icon-btn" data-social="feedback" title="Feedback" aria-label="Feedback" id="btn-game-feedback"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9.5h8M8 12.5h5"/></svg></button>
       <button class="nav-btn icon-btn" id="btn-sound-toggle" title="Toggle sound" aria-label="Toggle sound"><svg class="ic ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="ic ic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg></button>
       <button class="nav-btn icon-btn" id="btn-fullscreen" title="Toggle fullscreen" aria-label="Toggle fullscreen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <div class="fps-pill" id="hud-fps">60 FPS</div>

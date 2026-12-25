@@ -42,6 +42,8 @@ type res struct {
 func setup(t *testing.T) env {
 	t.Helper()
 	ipLimit = counter.NewLimiter(100000, time.Minute)
+	t.Setenv("ADMIN_USERS", "")
+	t.Cleanup(func() { now = time.Now })
 	mr := miniredis.RunT(t)
 	t.Setenv("REDIS_URL", "redis://"+mr.Addr())
 	return env{t, mr, redis.NewClient(&redis.Options{Addr: mr.Addr()})}
@@ -64,7 +66,7 @@ func (c *client) do(method, path, body string, edit ...func(*http.Request)) res 
 		f(r)
 	}
 	h := map[string]func(http.ResponseWriter, *http.Request, *redis.Client){
-		"/api/account": Account, "/api/scores": Scores, "/api/chat": Chat,
+		"/api/account": Account, "/api/scores": Scores, "/api/feedback": Feedback,
 	}[r.URL.Path]
 	rec := httptest.NewRecorder()
 	h(rec, r, c.rdb)
@@ -112,6 +114,19 @@ func (c *client) me() any {
 func (c *client) submit(game, mode string, score any) res {
 	c.Helper()
 	return c.post("/api/scores", "action", "submit", "game", game, "mode", mode, "score", score)
+}
+
+// board reads one leaderboard out of the response that holds them all.
+func (c *client) board(game, mode, query string) (map[string]any, http.Header) {
+	c.Helper()
+	r := c.want(200, c.do("GET", "/api/scores"+query, ""))
+	for _, b := range r.body["boards"].([]any) {
+		if b := b.(map[string]any); b["game"] == game && b["mode"] == mode {
+			return b, r.header
+		}
+	}
+	c.Fatalf("no board %s/%s", game, mode)
+	return nil, nil
 }
 
 // --- Accounts -------------------------------------------------------------
@@ -221,14 +236,16 @@ func TestDeleteAccountRemovesEverything(t *testing.T) {
 	a := e.client("1.1.1.1").signup("ada")
 	old := a.cookie
 	a.want(200, a.submit("pinball", "Classic", 500))
-	a.want(200, a.post("/api/chat", "action", "send", "text", "hello"))
+	a.want(200, a.post("/api/feedback", "action", "send", "text", "hello"))
 	a.want(403, a.post("/api/account", "action", "delete", "password", "nope nope"))
 	a.want(200, a.post("/api/account", "action", "delete", "password", "correct horse"))
-	if n := len(a.do("GET", "/api/scores?game=pinball&mode=Classic", "").body["top"].([]any)); n != 0 {
+	if b, _ := a.board("pinball", "Classic", ""); len(b["top"].([]any)) != 0 {
 		t.Fatal("scores remain")
 	}
-	if n := len(a.do("GET", "/api/chat", "").body["messages"].([]any)); n != 0 {
-		t.Fatal("messages remain")
+	for _, k := range []string{threadKey("ada"), feedbackInboxKey, feedbackLastKey, unreadByAdminKey} {
+		if e.mr.Exists(k) {
+			t.Fatalf("%s remains", k)
+		}
 	}
 	// Someone else takes the name: the old cookie must not open the new account.
 	e.client("2.2.2.2").signup("ada")
@@ -299,15 +316,15 @@ func TestCrossSiteAndMalformedRequests(t *testing.T) {
 		"form post":        {send, func(r *http.Request) { r.Header.Set("Content-Type", "text/plain") }, 415},
 		"not json":         {"{", func(*http.Request) {}, 400},
 		"wrong type":       {`{"action":"send","text":5}`, func(*http.Request) {}, 400},
-		"huge":             {`{"action":"send","text":"` + strings.Repeat("a", 5000) + `"}`, func(*http.Request) {}, 413},
+		"huge":             {`{"action":"send","text":"` + strings.Repeat("a", 9000) + `"}`, func(*http.Request) {}, 413},
 		"unknown action":   {`{"action":"drop"}`, func(*http.Request) {}, 400},
 	} {
-		if r := a.do("POST", "/api/chat", tc.body, tc.edit); r.code != tc.code {
+		if r := a.do("POST", "/api/feedback", tc.body, tc.edit); r.code != tc.code {
 			t.Errorf("%s: want %d, got %d %v", name, tc.code, r.code, r.body)
 		}
 	}
-	a.want(405, a.do("DELETE", "/api/chat", ""))
-	if n := len(a.do("GET", "/api/chat", "").body["messages"].([]any)); n != 0 {
+	a.want(405, a.do("DELETE", "/api/feedback", ""))
+	if n := len(a.do("GET", "/api/feedback", "").body["messages"].([]any)); n != 0 {
 		t.Fatal("a rejected request posted a message")
 	}
 }
@@ -325,12 +342,12 @@ func TestLocalDevelopment(t *testing.T) {
 func TestRedisProblems(t *testing.T) {
 	e := setup(t)
 	none := &client{env: env{t, nil, nil}, ip: "1.1.1.1"}
-	none.want(503, none.do("GET", "/api/chat", ""))
+	none.want(503, none.do("GET", "/api/feedback", ""))
 	a := e.client("1.1.1.1").signup("ada")
 	e.mr.SetError("LOADING secret-host")
 	for _, r := range []res{
-		a.do("GET", "/api/account", ""), a.do("GET", "/api/chat", ""), a.submit("pinball", "Classic", 5),
-		a.do("GET", "/api/scores?game=pinball&mode=Classic&me=1", ""),
+		a.do("GET", "/api/account", ""), a.do("GET", "/api/feedback", ""), a.submit("pinball", "Classic", 5),
+		a.do("GET", "/api/scores?me=1", ""),
 	} {
 		if r.code != 502 || strings.Contains(fmt.Sprint(r.body), "secret") || r.header.Get("Cache-Control") != "no-store" {
 			t.Fatalf("got %d %v %v", r.code, r.body, r.header)
@@ -342,8 +359,8 @@ func TestIPLimitComesBeforeRedis(t *testing.T) {
 	e := setup(t)
 	ipLimit = counter.NewLimiter(1, time.Minute)
 	a := e.client("1.1.1.1")
-	a.want(200, a.do("GET", "/api/chat", ""))
-	a.want(429, a.do("GET", "/api/chat", ""))
+	a.want(200, a.do("GET", "/api/scores", ""))
+	a.want(429, a.do("GET", "/api/scores", ""))
 }
 
 // --- Leaderboards -----------------------------------------------------------
@@ -358,19 +375,19 @@ func TestScoresKeepTheBestAndShareRanks(t *testing.T) {
 	if r["improved"] != false || r["best"] != 100.0 || r["rank"] != 3.0 {
 		t.Fatalf("worse score: %v", r)
 	}
-	got := c.want(200, c.do("GET", "/api/scores?game=pinball&mode=Classic&me=1", ""))
-	if s := fmt.Sprint(got.body["top"]); s != "[map[name:bob rank:1 score:300] map[name:ada rank:1 score:300] map[name:cyd rank:3 score:100]]" {
+	got, header := c.board("pinball", "Classic", "?me=1")
+	if s := fmt.Sprint(got["top"]); s != "[map[name:bob rank:1 score:300] map[name:ada rank:1 score:300] map[name:cyd rank:3 score:100]]" {
 		t.Fatalf("top: %s", s)
 	}
-	if s := fmt.Sprint(got.body["you"], got.body["total"]); s != "map[name:cyd rank:3 score:100] 3" {
+	if s := fmt.Sprint(got["you"], got["total"]); s != "map[name:cyd rank:3 score:100] 3" {
 		t.Fatalf("you: %s", s)
 	}
-	if got.header.Get("Cache-Control") != "no-store" {
+	if header.Get("Cache-Control") != "no-store" {
 		t.Fatal("a personal response must not be cached")
 	}
-	pub := c.do("GET", "/api/scores?game=pinball&mode=Classic", "")
-	if pub.body["you"] != nil || !strings.HasPrefix(pub.header.Get("Cache-Control"), "public") {
-		t.Fatalf("public response: %v %v", pub.body, pub.header)
+	pub, header := c.board("pinball", "Classic", "")
+	if pub["you"] != nil || !strings.HasPrefix(header.Get("Cache-Control"), "public") {
+		t.Fatalf("public response: %v %v", pub, header)
 	}
 }
 
@@ -387,8 +404,38 @@ func TestRaceTimesRankLowestFirst(t *testing.T) {
 	if r := a.want(200, a.submit("overdrive", "Rush Race", 65000)).body; r["best"] != 65000.0 || r["improved"] != true || r["rank"] != 2.0 {
 		t.Fatalf("better time: %v", r)
 	}
-	if y := a.do("GET", "/api/scores?game=overdrive&mode=Rush+Race&me=1", "").body["you"]; fmt.Sprint(y) != "map[name:ada rank:2 score:65000]" {
-		t.Fatalf("you: %v", y)
+	if b, _ := a.board("overdrive", "Rush Race", "?me=1"); fmt.Sprint(b["you"]) != "map[name:ada rank:2 score:65000]" {
+		t.Fatalf("you: %v", b["you"])
+	}
+}
+
+func TestAllBoardsAndPlacesOutsideTheTop(t *testing.T) {
+	e := setup(t)
+	a := e.client("1.1.1.1").signup("ada")
+	a.want(200, a.submit("pinball", "Classic", 1))
+	for i := 0; i < 12; i++ {
+		e.rdb.ZAdd(context.Background(), boards[4].key(), redis.Z{Score: float64(100 + i), Member: fmt.Sprint("p", i)})
+	}
+	r := a.want(200, a.do("GET", "/api/scores?me=1", ""))
+	list := r.body["boards"].([]any)
+	if len(list) != len(boards) {
+		t.Fatalf("%d boards", len(list))
+	}
+	for i, b := range list {
+		b := b.(map[string]any)
+		if b["game"] != boards[i].Game || b["mode"] != boards[i].Mode || b["top"] == nil {
+			t.Fatalf("board %d: %v", i, b)
+		}
+		if b["game"] != "pinball" && (b["you"] != nil || len(b["top"].([]any)) != 0) {
+			t.Fatalf("empty board: %v", b)
+		}
+	}
+	b, _ := a.board("pinball", "Classic", "?me=1")
+	if len(b["top"].([]any)) != topSize || b["total"] != 13.0 || fmt.Sprint(b["you"]) != "map[name:ada rank:13 score:1]" {
+		t.Fatalf("pinball: %v", b)
+	}
+	if b, _ := e.client("2.2.2.2").board("pinball", "Classic", "?me=1"); b["you"] != nil {
+		t.Fatal("signed-out visitors have no place")
 	}
 }
 
@@ -404,7 +451,6 @@ func TestScoreRules(t *testing.T) {
 	}
 	a.want(400, a.submit("pinball", "Classic", 1.5))
 	a.want(404, a.submit("pinball", "Zen", 5))
-	a.want(404, a.do("GET", "/api/scores?game=user&mode=ada", ""))
 	a.want(403, a.post("/api/scores", "action", "remove", "game", "pinball", "mode", "Classic", "name", "ada"))
 	for i := len(boards); i < 30; i++ {
 		a.want(200, a.submit("pinball", "Classic", 5))
@@ -412,75 +458,180 @@ func TestScoreRules(t *testing.T) {
 	a.want(429, a.submit("pinball", "Classic", 5))
 }
 
-// --- Chat --------------------------------------------------------------------
+// --- Feedback ----------------------------------------------------------------
 
-func TestChat(t *testing.T) {
-	e := setup(t)
-	out := e.client("3.3.3.3")
-	out.want(401, out.post("/api/chat", "action", "send", "text", "hi"))
-	a, b := e.client("1.1.1.1").signup("ada"), e.client("2.2.2.2").signup("bob")
-	m := a.want(200, a.post("/api/chat", "action", "send", "text", "  <img src=x>\n: hi  ")).body["message"].(map[string]any)
-	if m["text"] != "<img src=x> : hi" || m["user"] != "ada" || m["id"] != 1.0 {
-		t.Fatalf("sent: %v", m)
-	}
-	b.want(200, b.post("/api/chat", "action", "send", "text", "yo"))
-	list := out.want(200, out.do("GET", "/api/chat", "")).body["messages"].([]any)
-	if len(list) != 2 || list[0].(map[string]any)["text"] != m["text"] {
-		t.Fatalf("list: %v", list)
-	}
-	b.want(403, b.post("/api/chat", "action", "delete", "id", 1))
-	a.want(200, a.post("/api/chat", "action", "delete", "id", 1))
-	a.want(200, a.post("/api/chat", "action", "delete", "id", 1))
-	a.want(400, a.post("/api/chat", "action", "send", "text", " \u200b\u202e "))
-	a.want(400, a.post("/api/chat", "action", "send", "text", strings.Repeat("é", 281)))
-	a.want(200, a.post("/api/chat", "action", "send", "text", strings.Repeat("é", 280)))
+func (c *client) send(text string) res {
+	c.Helper()
+	return c.post("/api/feedback", "action", "send", "text", text)
 }
 
-func TestChatLimitsAndTrimming(t *testing.T) {
+func (c *client) messages(query string) []any {
+	c.Helper()
+	return c.want(200, c.do("GET", "/api/feedback"+query, "")).body["messages"].([]any)
+}
+
+func (c *client) unread() any { c.Helper(); return c.me().(map[string]any)["unread"] }
+
+// admin signs up first and is named in ADMIN_USERS afterwards, as the README says to.
+func (e env) admin() *client {
+	c := e.client("9.9.9.9").signup("Boss")
+	e.Setenv("ADMIN_USERS", "boss")
+	return c
+}
+
+func TestFeedbackIsPrivate(t *testing.T) {
+	e := setup(t)
+	boss, a, b := e.admin(), e.client("1.1.1.1").signup("Ada"), e.client("2.2.2.2").signup("bob")
+	out := e.client("3.3.3.3")
+	out.want(401, out.send("hi"))
+	out.want(401, out.do("GET", "/api/feedback", ""))
+
+	m := a.want(200, a.send("  <img src=x>\n\n\n\n two ")).body["message"].(map[string]any)
+	if m["text"] != "<img src=x>\n\ntwo" || m["admin"] != false {
+		t.Fatalf("sent: %v", m)
+	}
+	b.want(200, b.send("from bob"))
+
+	// Another player sees nothing of it, however they ask.
+	for _, q := range []string{"", "?user=Ada", "?user=ada"} {
+		if s := fmt.Sprint(b.messages(q)); strings.Contains(s, "img") || !strings.Contains(s, "from bob") {
+			t.Fatalf("bob%s sees %s", q, s)
+		}
+	}
+	b.want(403, b.post("/api/feedback", "action", "reply", "to", "Ada", "text", "I am the admin"))
+	b.want(403, b.post("/api/feedback", "action", "mute", "name", "Ada"))
+
+	// The admin sees both, newest first, and only the thread they open becomes read.
+	if boss.unread() != true {
+		t.Fatal("the admin should have unread feedback")
+	}
+	inbox := boss.want(200, boss.do("GET", "/api/feedback", "")).body["threads"].([]any)
+	if len(inbox) != 2 || inbox[0].(map[string]any)["name"] != "bob" || inbox[1].(map[string]any)["name"] != "Ada" {
+		t.Fatalf("inbox: %v", inbox)
+	}
+	if got := boss.messages("?user=Ada"); len(got) != 1 {
+		t.Fatalf("thread: %v", got)
+	}
+	inbox = boss.do("GET", "/api/feedback", "").body["threads"].([]any)
+	if inbox[0].(map[string]any)["unread"] != true || inbox[1].(map[string]any)["unread"] != false {
+		t.Fatalf("read state: %v", inbox)
+	}
+
+	// The reply reaches only Ada, without naming the admin.
+	boss.want(200, boss.post("/api/feedback", "action", "reply", "to", "Ada", "text", "thanks!"))
+	if a.unread() != true || b.unread() != false {
+		t.Fatal("only Ada has a new reply")
+	}
+	r := a.want(200, a.do("GET", "/api/feedback", ""))
+	if s := strings.ToLower(fmt.Sprint(r.body)); !strings.Contains(s, "thanks!") || strings.Contains(s, "boss") {
+		t.Fatalf("Ada sees %s", s)
+	}
+	if r.header.Get("Cache-Control") != "no-store" {
+		t.Fatal("private messages must never be cached")
+	}
+	if a.unread() != false || strings.Contains(fmt.Sprint(b.messages("")), "thanks") {
+		t.Fatal("wrong read state, or bob got the reply")
+	}
+
+	boss.want(400, boss.send("to nobody"))
+	boss.want(404, boss.post("/api/feedback", "action", "reply", "to", "nobody", "text", "hi"))
+	boss.want(404, boss.post("/api/feedback", "action", "reply", "to", "a:b", "text", "hi"))
+	boss.want(404, boss.do("GET", "/api/feedback?user=a:b", ""))
+}
+
+func TestFiveMessagesAMinute(t *testing.T) {
+	e := setup(t)
+	boss, a, b := e.admin(), e.client("1.1.1.1").signup("ada"), e.client("2.2.2.2").signup("bob")
+	clock := time.Unix(1_800_000_000, 0)
+	now = func() time.Time { return clock }
+
+	a.want(400, a.send(" \u200b\u202e ")) // refused messages do not use up the limit
+	a.want(400, a.send(strings.Repeat("é", 1001)))
+	a.want(200, a.send(strings.Repeat("é", 1000)))
+	clock = clock.Add(50 * time.Second)
+	for i := 0; i < 4; i++ {
+		a.want(200, a.send("hi"))
+	}
+	r := a.want(429, a.send("hi"))
+	if r.header.Get("Retry-After") != "11" {
+		t.Fatalf("Retry-After %q", r.header.Get("Retry-After"))
+	}
+	b.want(200, b.send("hi")) // each player has their own limit
+	for i := 0; i < 8; i++ {
+		boss.want(200, boss.post("/api/feedback", "action", "reply", "to", "ada", "text", "hi")) // and the admin is not held to it
+	}
+	// Only the first message is a minute old, so only one more fits: no burst at the window's edge.
+	clock = clock.Add(10 * time.Second)
+	a.want(200, a.send("hi"))
+	a.want(429, a.send("hi"))
+	clock = clock.Add(time.Minute)
+	for i := 0; i < 5; i++ {
+		a.want(200, a.send("hi"))
+	}
+	a.want(429, a.send("hi"))
+}
+
+func TestConcurrentMessagesRespectTheLimit(t *testing.T) {
 	e := setup(t)
 	a := e.client("1.1.1.1").signup("ada")
-	for i := 0; i < 5; i++ {
-		a.want(200, a.post("/api/chat", "action", "send", "text", "hi"))
+	var wg sync.WaitGroup
+	codes := make([]int, 20)
+	for i := range codes {
+		wg.Add(1)
+		c := *a
+		go func() { defer wg.Done(); codes[i] = c.send("hi").code }()
 	}
-	a.want(429, a.post("/api/chat", "action", "send", "text", "hi"))
-	for i := 0; i < chatKept; i++ {
-		e.mr.Del(prefix + "limit:chat:ada")
-		e.mr.Del(prefix + "limit:chat-ip:" + counter.HashIP("1.1.1.1"))
-		a.want(200, a.post("/api/chat", "action", "send", "text", fmt.Sprint("m", i)))
+	wg.Wait()
+	sent := 0
+	for _, c := range codes {
+		if c == 200 {
+			sent++
+		}
 	}
-	if n, _ := e.rdb.ZCard(context.Background(), chatKey).Result(); n != chatKept {
-		t.Fatalf("kept %d messages", n)
+	if sent != perMinute || len(a.messages("")) != perMinute {
+		t.Fatalf("%d messages got through", sent)
 	}
-	list := a.do("GET", "/api/chat", "").body["messages"].([]any)
-	if len(list) != chatShown || list[chatShown-1].(map[string]any)["text"] != fmt.Sprint("m", chatKept-1) {
-		t.Fatalf("%d shown, last %v", len(list), list[len(list)-1])
+}
+
+func TestLongThreadsAreTrimmed(t *testing.T) {
+	e := setup(t)
+	a := e.client("1.1.1.1").signup("ada")
+	for i := 0; i < threadKept+5; i++ {
+		e.mr.Del(prefix + "limit:feedback:ada")
+		a.want(200, a.send(fmt.Sprint("m", i)))
+	}
+	if list := a.messages(""); len(list) != threadKept || list[0].(map[string]any)["text"] != "m5" {
+		t.Fatalf("%d kept, first %v", len(list), list[0])
 	}
 }
 
 func TestAdminTools(t *testing.T) {
 	e := setup(t)
-	boss, a := e.client("1.1.1.1").signup("Boss"), e.client("2.2.2.2").signup("ada")
-	t.Setenv("ADMIN_USERS", "x, boss") // granted after the account exists
+	boss, a := e.admin(), e.client("2.2.2.2").signup("ada")
 	if boss.me().(map[string]any)["admin"] != true || a.me().(map[string]any)["admin"] != false {
 		t.Fatal("wrong admin flag")
 	}
-	a.want(200, a.post("/api/chat", "action", "send", "text", "spam"))
+	// The name is reserved from now on, even if the admin's account is deleted.
+	c := e.client("3.3.3.3")
+	c.want(409, c.post("/api/account", "action", "signup", "name", "BOSS", "password", "correct horse"))
 	a.want(200, a.submit("pinball", "Classic", 99999999))
-	a.want(403, a.post("/api/chat", "action", "mute", "name", "Boss"))
-	boss.want(200, boss.post("/api/chat", "action", "delete", "id", 1))
-	boss.want(200, boss.post("/api/chat", "action", "mute", "name", "ADA"))
+	boss.want(200, boss.post("/api/feedback", "action", "mute", "name", "ADA"))
 	boss.want(200, boss.post("/api/scores", "action", "remove", "game", "pinball", "mode", "Classic", "name", "ada"))
-	a.want(403, a.post("/api/chat", "action", "send", "text", "more spam"))
-	if n := a.do("GET", "/api/scores?game=pinball&mode=Classic", "").body["total"]; n != 0.0 {
+	a.want(403, a.send("more spam"))
+	if b, _ := a.board("pinball", "Classic", ""); b["total"] != 0.0 {
 		t.Fatal("score not removed")
 	}
 	e.mr.FastForward(muteFor + time.Second)
-	a.want(200, a.post("/api/chat", "action", "send", "text", "sorry"))
+	a.want(200, a.send("sorry"))
+	boss.want(200, boss.post("/api/account", "action", "delete", "password", "correct horse"))
+	c.want(409, c.post("/api/account", "action", "signup", "name", "boss", "password", "correct horse"))
+	a.want(403, a.post("/api/feedback", "action", "reply", "to", "ada", "text", "hi"))
 }
 
 func TestCleanText(t *testing.T) {
 	for in, want := range map[string]string{
 		"a\u202eb\u200b\x00c": "ab c", "👩\u200d💻 ok": "👩\u200d💻 ok", "\xff\xfehi": "hi",
+		"a \n\n\n b\r\n":                   "a\n\nb",
 		"e" + strings.Repeat("\u0301", 40): "e" + strings.Repeat("\u0301", 3), "नमस्ते": "नमस्ते",
 	} {
 		if got := cleanText(in); got != want {

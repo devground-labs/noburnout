@@ -59,7 +59,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   engine.registry.register(StackTowerGame);
   engine.registry.register(CyberTanksGame);
 
-  // Accounts, leaderboards and chat (optional; games never depend on it)
+  // Accounts, leaderboards and feedback (optional; games never depend on it)
   new Social(engine);
 
   initLandingMotion();

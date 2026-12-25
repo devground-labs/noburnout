@@ -19,7 +19,7 @@ npm run build    # production build into dist/
 go test ./...    # backend tests
 ```
 
-The API (visitor counter, accounts, leaderboards, chat) is optional for local work; see the "Visitor counter" section in the README to run it.
+The API (visitor counter, accounts, leaderboards, feedback) is optional for local work; see the "Visitor counter" section in the README to run it.
 
 ## Make a change
 

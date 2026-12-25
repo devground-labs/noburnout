@@ -1,23 +1,11 @@
-import { api, boards, findBoard, formatScore } from './social.js';
+import { h } from './dom.js';
 
 /**
- * The account, leaderboard and chat dialogs. Text from other players is only ever added as text
+ * The account and feedback dialogs. Text from other players is only ever added as text
  * nodes, never as HTML.
  */
 
-/** Creates an element: h('button', { class: 'x', onclick: fn }, 'text', childNode) */
-function h(tag, props = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (v === true) el.setAttribute(k, '');
-    else if (v !== false && v != null) el.setAttribute(k, v);
-  }
-  el.append(...children.filter(c => c != null && c !== false));
-  return el;
-}
-
-const PANELS = { account: accountPanel, leaderboard: leaderboardPanel, chat: chatPanel };
+const PANELS = { account: accountPanel, feedback: feedbackPanel };
 let current = null; // the open <dialog>
 
 /** Opens a dialog. `then` is the dialog to go on to after signing in. */
@@ -120,7 +108,7 @@ function signInPanel(social, then) {
     holder.querySelector('[data-focus]').focus();
   };
   show(true);
-  return { title: 'Join NoBurnout', subtitle: 'Save your scores and join the chat. Playing never needs an account.', body: [tabs, holder] };
+  return { title: 'Join NoBurnout', subtitle: 'Save your scores and send feedback. Playing never needs an account.', body: [tabs, holder] };
 }
 
 function profilePanel(social) {
@@ -143,7 +131,7 @@ function profilePanel(social) {
       })),
       section('Delete account', form({
         fields: [
-          h('p', { class: 'social-note' }, 'This removes your account, scores and chat messages for good.'),
+          h('p', { class: 'social-note' }, 'This removes your account, scores and feedback for good.'),
           passwordField('Password', 'password', false)
         ],
         submit: 'Delete my account',
@@ -166,202 +154,175 @@ function profilePanel(social) {
 }
 
 // ---------------------------------------------------------------------------
-// Leaderboard
+// Feedback: a player's private conversation with the admin, or the admin's inbox
 // ---------------------------------------------------------------------------
-function leaderboardPanel(social) {
-  const { registry, currentGame } = social.engine;
-  const label = b => {
-    const game = registry.get(b.game);
-    return game.modes.length > 1 ? `${game.name} · ${b.mode}` : game.name;
-  };
-  const initial = (currentGame && (findBoard(currentGame.id, currentGame.currentMode) || boards.find(b => b.game === currentGame.id))) || boards[0];
-  const select = h('select', { 'aria-label': 'Game', onchange: () => load() },
-    ...boards.map((b, i) => h('option', { value: i, selected: b === initial }, label(b))));
-  const list = h('ol', { class: 'lb-list' });
-  const status = h('p', { class: 'social-note', role: 'status' });
-  let request = 0;
+const POLL_MS = 10000;
+const POLL_MAX_MS = 60000;
 
-  const row = (e, board, you) => h('li', { class: `lb-row${you ? ' you' : ''}` },
-    h('span', { class: 'lb-rank' }, `#${e.rank.toLocaleString('en')}`),
-    h('span', { class: 'lb-name' }, e.name, you && ' (you)'),
-    h('b', {}, formatScore(board, e.score)),
-    social.user?.admin && h('button', {
-      type: 'button', class: 'social-mini', 'aria-label': `Remove ${e.name}'s score`,
-      onclick: async ev => {
-        ev.currentTarget.disabled = true;
+function feedbackPanel(social) {
+  const holder = h('div', { class: 'fb-view' });
+  let stop = null;
+  const show = view => {
+    stop?.();
+    const { body, onclose } = view;
+    stop = onclose;
+    holder.replaceChildren(...body);
+    holder.querySelector('[data-focus]')?.focus();
+  };
+  const inbox = () => show(inboxView(social, name => show(playerView(name))));
+  const playerView = name => {
+    const view = threadView(social, {
+      path: `feedback?user=${encodeURIComponent(name)}`,
+      send: text => ({ action: 'reply', to: name, text }),
+      them: name, admin: true, placeholder: `Reply to ${name}`
+    });
+    const note = h('p', { class: 'social-note', role: 'status' });
+    const mute = h('button', {
+      type: 'button', class: 'social-mini', onclick: async () => {
+        mute.disabled = true;
         try {
-          await social.signedIn('scores', { action: 'remove', game: board.game, mode: board.mode, name: e.name });
-          load();
+          await social.signedIn('feedback', { action: 'mute', name });
+          note.textContent = `${name} can't send messages for a day.`;
         } catch (err) {
-          status.textContent = err.message;
+          mute.disabled = false;
+          note.textContent = err.message;
         }
       }
-    }, 'Remove'));
-
-  async function load() {
-    const id = ++request;
-    const board = boards[select.value];
-    status.textContent = 'Loading…';
-    list.replaceChildren();
-    try {
-      const params = new URLSearchParams({ game: board.game, mode: board.mode });
-      if (social.user) {
-        await social.sendAll(); // anything that could not be saved earlier
-        params.set('me', '1');
-      }
-      const { top, total, you } = await api(`scores?${params}`);
-      if (id !== request) return; // another game was picked meanwhile
-      const me = you?.name;
-      list.replaceChildren(...top.map(e => row(e, board, e.name === me)));
-      if (you && !top.some(e => e.name === me)) list.append(row(you, board, true));
-      status.textContent = !total ? 'No scores yet. Yours could be the first.'
-        : total > top.length ? `Top ${top.length} of ${total.toLocaleString('en')} players` : '';
-    } catch (err) {
-      if (id === request) status.textContent = err.message;
-    }
-  }
-  load();
-
+    }, 'Mute for a day');
+    view.body.unshift(h('div', { class: 'fb-bar' },
+      h('button', { type: 'button', class: 'social-mini', onclick: inbox }, '← Inbox'), h('b', {}, name), mute), note);
+    return view;
+  };
+  // Runs again if somebody signs in or out, or the session ends
+  const start = () => {
+    if (!social.user) return show({ body: [signInButton(social, 'feedback', 'Sign in to send feedback')] });
+    if (social.user.admin) return inbox();
+    show(threadView(social, {
+      path: 'feedback', send: text => ({ action: 'send', text }),
+      them: 'NoBurnout', admin: false, placeholder: 'What should we fix or add?',
+      empty: 'Found a bug, or have an idea? Write to us and the reply will show up here.'
+    }));
+  };
+  start();
+  social.addEventListener('user', start);
   return {
-    title: 'Leaderboard',
-    subtitle: 'All-time bests',
-    body: [
-      select, list, status,
-      !social.user && signInButton(social, 'leaderboard', 'Sign in to join the leaderboard')
-    ].filter(Boolean)
+    title: 'Feedback',
+    subtitle: social.user?.admin ? 'Messages from players.' : 'Private: only you and the admin can read this.',
+    body: [holder],
+    onclose: () => {
+      social.removeEventListener('user', start);
+      stop?.();
+    }
   };
 }
 
-// ---------------------------------------------------------------------------
-// Chat
-// ---------------------------------------------------------------------------
-const POLL_MS = 4000;
-const POLL_QUIET_MS = 12000; // when nothing has been said for a while
-const POLL_MAX_MS = 30000;
-
-function chatPanel(social) {
-  const list = h('ol', { class: 'chat-list', role: 'log', 'aria-label': 'Messages', tabindex: '0' });
-  const status = h('p', { class: 'social-note', role: 'status' }, 'Loading…');
-  const rows = new Map(); // id -> <li>
-  const removed = new Set(); // ids deleted here that a cached reply may still contain
-  let mine = []; // sent here, not in the server's (briefly cached) reply yet
-  let server = [];
+/** Runs `load` now and then regularly while the page is visible, slowing down when it fails. */
+function poll(load, status) {
   let timer = 0;
-  let closed = false;
-  let quiet = 0;
+  let stopped = false;
   let failures = 0;
-
-  const row = m => {
-    const own = m.user === social.user?.name;
-    const act = (text, label, run) => h('button', {
-      type: 'button', class: 'social-mini', 'aria-label': label,
-      onclick: async e => {
-        const btn = e.currentTarget;
-        btn.disabled = true;
-        try {
-          await run();
-        } catch (err) {
-          btn.disabled = false;
-          status.textContent = err.message;
-        }
-      }
-    }, text);
-    return h('li', { class: own ? 'chat-msg own' : 'chat-msg' },
-      h('div', { class: 'chat-meta' },
-        h('b', {}, m.user),
-        h('time', {}, new Date(m.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })),
-        (own || social.user?.admin) && act('Delete', `Delete message from ${m.user}`, async () => {
-          await social.signedIn('chat', { action: 'delete', id: m.id });
-          removed.add(m.id);
-          render();
-        }),
-        !own && social.user?.admin && act('Mute', `Mute ${m.user} for a day`, async () => {
-          await social.signedIn('chat', { action: 'mute', name: m.user });
-          status.textContent = `${m.user} is muted for a day.`;
-        })),
-      h('p', {}, m.text));
-  };
-
-  // Adds and removes only what changed, so screen readers announce just the new messages
-  function render() {
-    const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-    const newest = server.at(-1)?.id || 0;
-    mine = mine.filter(m => m.id > newest);
-    const shown = [...server, ...mine].filter(m => !removed.has(m.id)).sort((a, b) => a.id - b.id);
-    const ids = new Set(shown.map(m => m.id));
-    rows.forEach((el, id) => {
-      if (ids.has(id)) return;
-      el.remove();
-      rows.delete(id);
-    });
-    shown.forEach((m, i) => {
-      if (rows.has(m.id)) return;
-      const el = row(m);
-      rows.set(m.id, el);
-      list.insertBefore(el, list.children[i] || null);
-    });
-    if (atEnd) list.scrollTop = list.scrollHeight;
-    return shown.length;
-  }
-
-  async function poll() {
+  let run = 0;
+  const tick = async () => {
     clearTimeout(timer);
-    if (closed || document.hidden) return;
-    const last = server.at(-1)?.id;
+    if (stopped || document.hidden) return;
+    const id = ++run;
     try {
-      const data = await api('chat');
-      if (closed) return;
-      server = data.messages;
-      const count = render();
-      if (failures || status.textContent === 'Loading…' || count) status.textContent = count ? '' : 'Nobody has said anything yet. Say hi!';
+      await load(() => !stopped && id === run);
       failures = 0;
-      quiet = server.at(-1)?.id === last ? quiet + 1 : 0;
     } catch (err) {
-      if (closed) return;
+      if (stopped) return;
       failures++;
       status.textContent = err.message;
     }
+    if (!stopped && id === run) timer = setTimeout(tick, Math.min(POLL_MAX_MS, POLL_MS * 2 ** failures));
+  };
+  document.addEventListener('visibilitychange', tick);
+  tick();
+  return () => {
+    stopped = true;
     clearTimeout(timer);
-    timer = setTimeout(poll, failures ? Math.min(POLL_MAX_MS, POLL_MS * 2 ** failures) : quiet > 30 ? POLL_QUIET_MS : POLL_MS);
-  }
-  const onVisible = () => !document.hidden && poll();
-  document.addEventListener('visibilitychange', onVisible);
-
-  // Signing out elsewhere, or an ended session, swaps the message box for the sign-in button
-  const footer = h('div');
-  const showFooter = () => {
-    if (!social.user) return footer.replaceChildren(signInButton(social, 'chat', 'Sign in to chat'));
-    const input = h('input', { name: 'text', maxlength: 280, required: true, autocomplete: 'off', placeholder: 'Say something nice', 'aria-label': 'Message', 'data-focus': true });
-    const el = form({
-      fields: [input],
-      submit: 'Send',
-      send: async ({ text }) => {
-        const { message } = await social.signedIn('chat', { action: 'send', text });
-        input.value = '';
-        input.focus();
-        mine.push(message);
-        quiet = 0;
-        list.scrollTop = list.scrollHeight;
-        render();
-        status.textContent = '';
-      }
-    });
-    el.className = 'chat-form';
-    footer.replaceChildren(el);
+    document.removeEventListener('visibilitychange', tick);
   };
-  showFooter();
-  social.addEventListener('user', showFooter);
-  poll();
+}
 
-  return {
-    title: 'Chat',
-    subtitle: 'One room, everyone here. Be kind.',
-    body: [list, status, footer],
-    onclose: () => {
-      closed = true;
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-      social.removeEventListener('user', showFooter);
+function when(at) {
+  const d = new Date(at * 1000);
+  const time = { hour: 'numeric', minute: '2-digit' };
+  return d.toDateString() === new Date().toDateString()
+    ? d.toLocaleTimeString([], time)
+    : d.toLocaleString([], { month: 'short', day: 'numeric', ...time });
+}
+
+/** One conversation. `admin` is which side we are on. */
+function threadView(social, { path, send, them, admin, placeholder, empty = '' }) {
+  const list = h('ol', { class: 'fb-list', role: 'log', 'aria-label': 'Messages', tabindex: '0' });
+  const status = h('p', { class: 'social-note', role: 'status' }, 'Loading…');
+  const rows = new Map(); // id -> <li>
+
+  // Adds only what is new, so screen readers announce just that
+  const add = messages => {
+    const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+    for (const m of messages) {
+      if (rows.has(m.id)) continue;
+      const own = m.admin === admin;
+      const el = h('li', { class: own ? 'fb-msg own' : 'fb-msg' },
+        h('div', { class: 'fb-meta' }, h('b', {}, own ? 'You' : them), h('time', {}, when(m.at))),
+        h('p', {}, m.text));
+      const next = [...rows].filter(([id]) => id > m.id).sort(([a], [b]) => a - b)[0];
+      list.insertBefore(el, next ? next[1] : null);
+      rows.set(m.id, el);
     }
+    if (atEnd) list.scrollTop = list.scrollHeight;
   };
+
+  const onclose = poll(async isCurrent => {
+    const { messages } = await social.signedIn(path);
+    if (!isCurrent()) return;
+    add(messages);
+    status.textContent = rows.size ? '' : empty;
+    if (!admin) social.setUnread(false);
+  }, status);
+
+  const input = h('textarea', {
+    name: 'text', rows: 2, maxlength: 1000, required: true, placeholder, 'aria-label': 'Message', 'data-focus': true,
+    onkeydown: e => {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      el.requestSubmit();
+    }
+  });
+  const el = form({
+    fields: [input],
+    submit: 'Send',
+    send: async ({ text }) => {
+      const { message } = await social.signedIn('feedback', send(text));
+      if (input.value === text) input.value = '';
+      input.focus();
+      status.textContent = '';
+      list.scrollTop = list.scrollHeight;
+      add([message]);
+    }
+  });
+  el.className = 'fb-form';
+  return { body: [list, status, el], onclose };
+}
+
+function inboxView(social, open) {
+  const list = h('ul', { class: 'fb-list', 'aria-label': 'Conversations' });
+  const status = h('p', { class: 'social-note', role: 'status' }, 'Loading…');
+  let shown = '';
+  const onclose = poll(async isCurrent => {
+    const { threads } = await social.signedIn('feedback');
+    if (!isCurrent()) return;
+    status.textContent = threads.length ? '' : 'No feedback yet.';
+    social.setUnread(threads.some(t => t.unread));
+    const state = JSON.stringify(threads);
+    if (state === shown) return; // keep the keyboard focus where it is
+    shown = state;
+    list.replaceChildren(...threads.map(t => h('li', {},
+      h('button', { type: 'button', class: t.unread ? 'fb-thread unread' : 'fb-thread', onclick: () => open(t.name) },
+        h('span', { class: 'fb-meta' }, h('b', {}, t.name), t.unread && h('em', {}, 'New'), h('time', {}, when(t.last.at))),
+        h('span', { class: 'fb-preview' }, (t.last.admin ? 'You: ' : '') + t.last.text)))));
+  }, status);
+  return { body: [list, status], onclose };
 }

@@ -32,7 +32,9 @@ const reservedNames = "admin,administrator,moderator,mod,noburnout,official,syst
 type user struct {
 	Name  string `json:"name"`
 	Admin bool   `json:"admin"`
-	epoch string
+	// Unread is true when there is feedback, or a reply to it, that this user has not read.
+	Unread bool `json:"unread"`
+	epoch  string
 }
 
 func (u *user) id() string { return strings.ToLower(u.Name) }
@@ -66,6 +68,9 @@ return redis.call('DEL', KEYS[1])
 func Account(w http.ResponseWriter, r *http.Request, rdb *redis.Client) {
 	serve(w, r, rdb, func(a *api) (any, error) {
 		u, err := a.session()
+		if u != nil {
+			u.Unread, err = a.hasUnread(u)
+		}
 		return reply(u), err
 	}, postAccount)
 }
@@ -151,6 +156,9 @@ func (a *api) login(name, password string) (any, error) {
 	}
 	if u == nil {
 		return nil, wrong
+	}
+	if u.Unread, err = a.hasUnread(u); err != nil {
+		return nil, err
 	}
 	return reply(u), a.startSession(u)
 }
@@ -244,7 +252,7 @@ func (a *api) deleteAccount(password string) (any, error) {
 	if _, err := pipe.Exec(a.ctx); err != nil {
 		return nil, err
 	}
-	return reply(nil), a.purgeMessages(u.Name)
+	return reply(nil), a.purgeFeedback(u.id())
 }
 
 // ---------------------------------------------------------------------------

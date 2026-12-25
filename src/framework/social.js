@@ -1,17 +1,32 @@
 import boards from '../../arcade/boards.json';
 
 /**
- * Accounts, leaderboards and chat: the signed-in player, score submission and the navbar buttons.
+ * Accounts and feedback: the signed-in player, score submission and the navbar buttons. Shared by the
+ * arcade and the leaderboard page (src/leaderboard.js).
  * The dialogs live in socialPanels.js, which is only downloaded when one is opened.
  *
  * Everything here is optional. Games work the same when nobody is signed in or the API is down.
  */
 
 const HINT_KEY = 'noburnout:signed-in'; // the session cookie is invisible to scripts, so remember to ask
+const UNSENT_KEY = 'noburnout:unsent-scores'; // this tab only, so moving to the leaderboard page keeps them
 
 export { boards };
 export const findBoard = (game, mode) => boards.find(b => b.game === game && b.mode === mode);
 const isBetter = (board, a, b) => b === undefined || (board.asc ? a < b : a > b);
+
+function loadUnsent() {
+  const unsent = new Map();
+  try {
+    for (const [game, mode, score] of JSON.parse(sessionStorage.getItem(UNSENT_KEY)) || []) {
+      const board = findBoard(game, mode);
+      if (board && Number.isInteger(score)) unsent.set(board, score);
+    }
+  } catch {
+    /* nothing saved, or storage is blocked */
+  }
+  return unsent;
+}
 
 /** Calls the API and returns the JSON, or throws an Error with a message fit to show. */
 export async function api(path, body) {
@@ -46,18 +61,26 @@ export function formatScore(board, score) {
 }
 
 export class Social extends EventTarget {
+  /** `engine` is the game engine, or just `{ ui: { toast } }` on a page without games. */
   constructor(engine) {
     super();
     this.engine = engine;
-    this.user = null; // { name, admin }
+    this.user = null; // { name, admin, unread }
     this.best = new Map(); // board -> best score the server has confirmed or is being sent
-    this.unsent = new Map(); // board -> best score still to send (signed out, or offline)
+    this.unsent = loadUnsent(); // board -> best score still to send (signed out, or offline)
     this.invited = false;
     this.pausedGame = null;
 
     engine.onScore = s => this.report(s);
     document.querySelectorAll('[data-social]').forEach(btn => {
       btn.addEventListener('click', () => this.open(btn.dataset.social));
+    });
+    // The leaderboard opens in a new tab during a game; do not leave the keyboard on its link
+    const link = document.getElementById('btn-game-leaderboard');
+    link?.addEventListener('click', () => link.blur());
+    // Signed in from another tab meanwhile, or a reply to feedback?
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && (!this.user || Date.now() - this.checked > 60000)) this.refresh();
     });
     this.ready = this.refresh();
   }
@@ -69,6 +92,7 @@ export class Social extends EventTarget {
     } catch {
       /* storage is blocked, so ask */
     }
+    this.checked = Date.now();
     try {
       this.setUser((await api('account')).user);
     } catch {
@@ -77,7 +101,8 @@ export class Social extends EventTarget {
   }
 
   setUser(user) {
-    if (user?.name !== this.user?.name) this.best.clear();
+    const changed = user?.name !== this.user?.name || user?.admin !== this.user?.admin;
+    if (changed) this.best.clear();
     this.user = user;
     try {
       if (user) localStorage.setItem(HINT_KEY, '1');
@@ -91,14 +116,29 @@ export class Social extends EventTarget {
       btn.setAttribute('aria-label', label);
       btn.classList.toggle('is-signed-in', !!user);
     });
-    this.dispatchEvent(new Event('user'));
+    this.setUnread(!!user?.unread);
+    if (changed) this.dispatchEvent(new Event('user'));
     if (user) this.sendAll();
+  }
+
+  /** Shows or hides the dot on the feedback button. */
+  setUnread(unread) {
+    if (this.user) this.user.unread = unread;
+    document.querySelectorAll('[data-social="feedback"]').forEach(btn => {
+      const label = unread ? 'Feedback (new messages)' : 'Feedback';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.classList.toggle('has-unread', unread);
+    });
   }
 
   /** Signs in, signs up, signs out and so on; see api/account. */
   async account(body) {
     const { user } = await api('account', body);
-    if (!user) this.unsent.clear();
+    if (!user) {
+      this.unsent.clear();
+      this.saveUnsent();
+    }
     this.setUser(user);
   }
 
@@ -131,6 +171,7 @@ export class Social extends EventTarget {
     if (!board || !(score >= board.min && score <= board.max)) return;
     if (!isBetter(board, score, this.unsent.get(board))) return;
     this.unsent.set(board, score);
+    this.saveUnsent();
     await this.ready;
     if (this.user) {
       this.sendAll();
@@ -140,12 +181,22 @@ export class Social extends EventTarget {
     }
   }
 
+  saveUnsent() {
+    try {
+      const list = [...this.unsent].map(([b, score]) => [b.game, b.mode, score]);
+      sessionStorage.setItem(UNSENT_KEY, JSON.stringify(list));
+    } catch {
+      /* storage is blocked: they last until the page closes */
+    }
+  }
+
   sendAll() {
     return Promise.all([...this.unsent].map(([board, score]) => this.send(board, score)));
   }
 
   async send(board, score) {
     this.unsent.delete(board);
+    this.saveUnsent();
     const before = this.best.get(board);
     if (!isBetter(board, score, before)) return;
     this.best.set(board, score); // so the same result is not sent twice
@@ -161,6 +212,7 @@ export class Social extends EventTarget {
       }
       if (err.status === 400) return; // refused for good
       if (isBetter(board, score, this.unsent.get(board))) this.unsent.set(board, score);
+      this.saveUnsent();
       this.toast('SCORE NOT SAVED', err.status === 401 ? 'Sign in again to save it' : "We'll try again after your next game", '#ef4444');
     }
   }

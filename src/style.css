@@ -2742,7 +2742,7 @@ a.nav-btn { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .st-pop.on { animation: none; opacity: 1; } }
 
 /* =========================================================================
-   Accounts, leaderboard and chat (socialPanels.js). Uses the modal header,
+   Accounts and feedback (socialPanels.js). Uses the modal header,
    buttons and chips above, in a native <dialog>.
    ========================================================================= */
 .nav-btn.is-signed-in { background: var(--a-yellow); }
@@ -2761,10 +2761,10 @@ a.nav-btn { text-decoration: none; }
   font-family: 'Plus Jakarta Sans', var(--font-sans);
 }
 .social::backdrop { background: rgba(11, 18, 48, 0.72); }
-.social :is(button, input, select, summary, .chat-list):focus-visible { outline: 3px solid #0284c7; outline-offset: 2px; }
+.social :is(button, input, textarea, summary, .fb-list):focus-visible { outline: 3px solid #0284c7; outline-offset: 2px; }
 .social .modal-title { overflow-wrap: anywhere; }
 .social .modal-close-btn { flex-shrink: 0; }
-.social :is(input, select) {
+.social :is(input, textarea) {
   width: 100%;
   height: 46px;
   padding: 0 12px;
@@ -2776,6 +2776,7 @@ a.nav-btn { text-decoration: none; }
   user-select: text;
   -webkit-user-select: text;
 }
+.social textarea { height: auto; padding: 10px 12px; line-height: 1.4; resize: none; }
 .social-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
 .social-tabs .mode-chip { flex: 1; }
 .social-field { display: block; margin-bottom: 14px; }
@@ -2793,29 +2794,63 @@ a.nav-btn { text-decoration: none; }
 .social-details form { margin-top: 14px; }
 .social-mini { padding: 4px 8px; color: #384064; background: none; border: 0; border-radius: 8px; font: 600 0.8rem var(--font-sans); text-decoration: underline; cursor: pointer; }
 
-.lb-list { list-style: none; margin-top: 16px; }
-.lb-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; }
-.lb-row:nth-child(odd) { background: #f1f7ff; }
-.lb-row.you { background: var(--a-yellow); }
-.lb-rank { min-width: 40px; font: 600 1rem var(--a-display); }
-.lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.lb-row b { font-variant-numeric: tabular-nums; }
-
-.social-chat[open] { display: flex; flex-direction: column; height: min(88dvh, 640px); overflow: hidden; }
-.chat-list { flex: 1; min-height: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
-.chat-msg { padding: 9px 12px; border-radius: 12px; overflow: hidden; }
-.chat-msg.own { background: #fff7d1; }
-.chat-meta { display: flex; align-items: baseline; gap: 8px; font-size: 0.92rem; }
-.chat-meta time { margin-right: auto; color: #566084; font-size: 0.78rem; }
-.chat-msg p { margin-top: 2px; line-height: 1.45; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-.chat-form { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; margin-top: 10px; }
-.chat-form .social-error { grid-column: 1 / -1; grid-row: 2; }
-.chat-form .social-submit { width: auto; margin: 0; }
+.social-feedback[open] { display: flex; flex-direction: column; height: min(88dvh, 640px); overflow: hidden; }
+.fb-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.fb-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.fb-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.fb-list { flex: 1; min-height: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.fb-msg { width: fit-content; max-width: 88%; margin-bottom: 8px; padding: 9px 12px; background: #f1f7ff; border-radius: 14px; }
+.fb-msg.own { margin-left: auto; background: #fff7d1; }
+.fb-meta { display: flex; align-items: baseline; gap: 10px; font-size: 0.92rem; }
+.fb-meta time { margin-left: auto; color: #566084; font-size: 0.78rem; white-space: nowrap; }
+.fb-meta em { padding: 1px 8px; background: var(--a-yellow); border-radius: 8px; font-size: 0.78rem; font-style: normal; font-weight: 600; }
+.fb-msg p { margin-top: 2px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.fb-thread { display: block; width: 100%; margin-bottom: 8px; padding: 10px 12px; color: var(--a-navy); background: #f1f7ff; border: 0; border-radius: 14px; font: 400 0.95rem var(--font-sans); text-align: left; cursor: pointer; }
+.fb-thread:hover { background: #dcecff; }
+.fb-thread.unread .fb-preview { font-weight: 600; }
+.fb-preview { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 10px; margin-top: 10px; }
+.fb-form .social-error { grid-column: 1 / -1; grid-row: 2; }
+.fb-form .social-submit { width: auto; margin: 0; }
+.nav-btn.has-unread { position: relative; }
+.nav-btn.has-unread::after { content: ''; position: absolute; top: -5px; right: -5px; width: 13px; height: 13px; background: #dc2626; border: 2px solid #fff; border-radius: 50%; }
 
 @media (max-width: 760px) {
   .lp-links { display: none; } /* the hero's "Pick a game" does the same job */
   .landing-header-actions { gap: 6px; }
 }
 @media (max-width: 480px) {
-  #btn-game-chat { display: none; } /* no room next to the game's title; the lobby has it */
+  #btn-game-feedback { display: none; } /* no room next to the game's title; the lobby has it */
 }
+
+/* =========================================================================
+   Leaderboard page (leaderboard.html): the landing page's shell on a flat blue
+   ========================================================================= */
+.lb-page { background: var(--blue); }
+.lb-main { padding-top: 48px; padding-bottom: 64px; outline: none; }
+.lb-main .lp-section-head h1 {
+  font: 700 clamp(2.4rem, 6vw, 3.8rem)/1.05 var(--display);
+  color: var(--navy);
+}
+.lb-main .lp-section-head p { margin-top: 10px; color: var(--navy); font-size: 1.1rem; font-weight: 600; }
+.lb-status { margin-bottom: 20px; color: var(--navy); font-weight: 600; }
+.lb-status:empty { display: none; }
+#lb-join { margin-bottom: 34px; }
+#lb-join[hidden] { display: none; }
+.lb-grid { columns: 320px; column-gap: 28px; } /* columns, so short boards do not leave gaps */
+.lb-card { break-inside: avoid; margin-bottom: 30px; overflow: hidden; color: var(--navy); background: #fff; border: 3px solid var(--navy); border-radius: 22px; box-shadow: var(--hard); }
+.lb-card header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: color-mix(in srgb, var(--accent) 30%, #fff); border-bottom: 3px solid var(--navy); }
+.lb-card header div { flex: 1; min-width: 0; }
+.lb-card h2 { font: 700 1.3rem/1.15 var(--display); }
+.lb-card header p { font-size: 0.88rem; font-weight: 600; }
+.lb-card small { font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.lb-icon { display: grid; place-items: center; flex-shrink: 0; width: 46px; height: 46px; background: #fff; border: 3px solid var(--navy); border-radius: 14px; }
+.lb-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lb-list { list-style: none; padding: 8px; }
+.lb-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; }
+.lb-row:nth-child(odd) { background: #f1f7ff; }
+.lb-row.you { background: var(--yellow); }
+.lb-rank { min-width: 38px; font: 600 1rem var(--display); }
+.lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.lb-row b { font-variant-numeric: tabular-nums; }
+.lb-empty { padding: 20px 18px; color: var(--ink-soft); font-weight: 600; }

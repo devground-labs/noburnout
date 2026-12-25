@@ -10,7 +10,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-const topSize = 20
+const topSize = 10
 
 // board is one leaderboard. The list is shared with the frontend (src/framework/social.js).
 //
@@ -45,7 +45,7 @@ func findBoard(game, mode string) (*board, error) {
 
 type entry struct {
 	Rank  int64  `json:"rank"`
-	Name  string `json:"name,omitempty"`
+	Name  string `json:"name"`
 	Score int64  `json:"score"`
 }
 
@@ -72,53 +72,89 @@ func Scores(w http.ResponseWriter, r *http.Request, rdb *redis.Client) {
 	serve(w, r, rdb, getScores, postScore)
 }
 
-// getScores returns the top players. The plain response is the same for everyone and cached by
-// the CDN; with me=1 it adds the signed-in player's own place and is not cached.
+// standing is one board as the leaderboard page shows it.
+type standing struct {
+	Game  string  `json:"game"`
+	Mode  string  `json:"mode"`
+	Top   []entry `json:"top"`
+	Total int64   `json:"total"`
+	You   *entry  `json:"you"`
+}
+
+// getScores returns the top of every board. The plain response is the same for everyone and
+// cached by the CDN; with me=1 it adds the signed-in player's places and is not cached.
 func getScores(a *api) (any, error) {
-	q := a.r.URL.Query()
-	b, err := findBoard(q.Get("game"), q.Get("mode"))
-	if err != nil {
-		return nil, err
-	}
+	personal := a.r.URL.Query().Get("me") == "1"
 	var u *user
-	if q.Get("me") == "1" {
+	if personal {
+		var err error
 		if u, err = a.session(); err != nil {
 			return nil, err
 		}
 	}
 
 	pipe := a.rdb.Pipeline()
-	topCmd := pipe.ZRangeArgsWithScores(a.ctx, redis.ZRangeArgs{Key: b.key(), Start: 0, Stop: topSize - 1, Rev: !b.Asc})
-	totalCmd := pipe.ZCard(a.ctx, b.key())
-	var mine *redis.FloatCmd
-	if u != nil {
-		mine = pipe.ZScore(a.ctx, b.key(), u.Name)
+	tops := make([]*redis.ZSliceCmd, len(boards))
+	totals := make([]*redis.IntCmd, len(boards))
+	mine := make([]*redis.FloatCmd, len(boards))
+	for i := range boards {
+		b := &boards[i]
+		tops[i] = pipe.ZRangeArgsWithScores(a.ctx, redis.ZRangeArgs{Key: b.key(), Start: 0, Stop: topSize - 1, Rev: !b.Asc})
+		totals[i] = pipe.ZCard(a.ctx, b.key())
+		if u != nil {
+			mine[i] = pipe.ZScore(a.ctx, b.key(), u.Name)
+		}
 	}
-	if _, err := pipe.Exec(a.ctx); err != nil && err != redis.Nil {
-		return nil, err
-	}
+	_, _ = pipe.Exec(a.ctx) // checked per command: having no score on a board is not an error
 
-	top := make([]entry, 0, topSize)
-	for i, z := range topCmd.Val() {
+	list := make([]standing, len(boards))
+	for i := range boards {
+		b := &boards[i]
+		for _, err := range []error{tops[i].Err(), totals[i].Err()} {
+			if err != nil {
+				return nil, err
+			}
+		}
+		st := standing{Game: b.Game, Mode: b.Mode, Top: ranked(tops[i].Val()), Total: totals[i].Val()}
+		if u != nil {
+			if err := mine[i].Err(); err != nil && err != redis.Nil {
+				return nil, err
+			} else if err == nil {
+				if st.You, err = a.place(b, u.Name, int64(mine[i].Val()), st.Top); err != nil {
+					return nil, err
+				}
+			}
+		}
+		list[i] = st
+	}
+	if !personal {
+		a.w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=10")
+	}
+	return map[string]any{"boards": list}, nil
+}
+
+// ranked numbers the players of a sorted board. Equal scores share a rank.
+func ranked(zs []redis.Z) []entry {
+	top := make([]entry, 0, len(zs))
+	for i, z := range zs {
 		e := entry{Rank: int64(i + 1), Name: z.Member.(string), Score: int64(z.Score)}
 		if i > 0 && top[i-1].Score == e.Score {
 			e.Rank = top[i-1].Rank
 		}
 		top = append(top, e)
 	}
-	var you *entry
-	if mine != nil && mine.Err() == nil {
-		best := int64(mine.Val())
-		rank, err := a.rank(b, best)
-		if err != nil {
-			return nil, err
+	return top
+}
+
+// place finds a player's rank, asking Redis only if they are not in the top list.
+func (a *api) place(b *board, name string, score int64, top []entry) (*entry, error) {
+	for i := range top {
+		if top[i].Name == name {
+			return &top[i], nil
 		}
-		you = &entry{Rank: rank, Name: u.Name, Score: best}
 	}
-	if q.Get("me") == "" {
-		a.w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=10")
-	}
-	return map[string]any{"top": top, "total": totalCmd.Val(), "you": you}, nil
+	rank, err := a.rank(b, score)
+	return &entry{Rank: rank, Name: name, Score: score}, err
 }
 
 func postScore(a *api) (any, error) {
@@ -165,7 +201,7 @@ func postScore(a *api) (any, error) {
 		return map[string]any{"improved": res[0] != "0", "best": best, "rank": rank}, err
 	case "remove":
 		if !u.Admin {
-			return nil, fail(http.StatusForbidden, "Only admins can do that.")
+			return nil, errAdminOnly
 		}
 		return map[string]bool{"ok": true}, a.rdb.ZRem(a.ctx, b.key(), in.Name).Err()
 	}

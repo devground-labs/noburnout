@@ -1,14 +1,14 @@
-// Package arcade implements accounts, leaderboards and chat.
+// Package arcade implements accounts, leaderboards and feedback.
 //
 //	/api/account  sign up, log in, log out, change password, delete account
 //	/api/scores   per-game leaderboards
-//	/api/chat     one public chat room
+//	/api/feedback private conversations between a player and the admin
 //
 // Everything is stored in the Redis database the visitor counter already uses.
 // Configuration (environment variables), on top of the counter package's:
 //
-//	ADMIN_USERS   optional comma-separated usernames that may remove messages and scores and
-//	              mute people. These names cannot be signed up, so create the account first.
+//	ADMIN_USERS   optional comma-separated usernames that read and answer feedback, and may
+//	              remove scores and mute people. These names cannot be signed up, so create the account first.
 package arcade
 
 import (
@@ -31,7 +31,7 @@ import (
 
 const (
 	prefix  = "noburnout:"
-	maxBody = 4 << 10
+	maxBody = 8 << 10
 )
 
 // ipLimit caps requests per IP per minute before Redis is touched. It is local to one
@@ -49,7 +49,10 @@ func (e *apiError) Error() string { return e.msg }
 
 func fail(status int, msg string) error { return &apiError{status: status, msg: msg} }
 
-var errSignedOut = fail(http.StatusUnauthorized, "Please sign in first.")
+var (
+	errSignedOut = fail(http.StatusUnauthorized, "Please sign in first.")
+	errAdminOnly = fail(http.StatusForbidden, "Only admins can do that.")
+)
 
 type api struct {
 	rdb *redis.Client

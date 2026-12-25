@@ -1,12 +1,12 @@
 [
-  { "game": "astro-blaster", "mode": "Arcade Survival", "unit": "points", "min": 1, "max": 100000000 },
-  { "game": "overdrive", "mode": "Endless", "unit": "points", "min": 1, "max": 10000000 },
-  { "game": "overdrive", "mode": "Rush Race", "unit": "time", "asc": true, "min": 45000, "max": 3600000 },
-  { "game": "cyber-runner", "mode": "1 Player", "unit": "points", "min": 1, "max": 10000000 },
-  { "game": "pinball", "mode": "Classic", "unit": "points", "min": 1, "max": 100000000 },
-  { "game": "maze-paint", "mode": "Levels", "unit": "levels", "min": 1, "max": 50 },
-  { "game": "pattern-recall", "mode": "Levels", "unit": "levels", "min": 1, "max": 40 },
-  { "game": "bit-merge", "mode": "Classic", "unit": "points", "min": 4, "max": 3932156 },
-  { "game": "bit-merge", "mode": "Roomy", "unit": "points", "min": 4, "max": 100000000 },
-  { "game": "stack-tower", "mode": "Classic", "unit": "floors", "min": 1, "max": 5000 }
+  { "game": "astro-blaster", "name": "Astro-Blaster 3D", "mode": "Arcade Survival", "unit": "points", "min": 1, "max": 100000000 },
+  { "game": "overdrive", "name": "Overdrive", "mode": "Endless", "unit": "points", "min": 1, "max": 10000000 },
+  { "game": "overdrive", "name": "Overdrive", "mode": "Rush Race", "unit": "time", "asc": true, "min": 45000, "max": 3600000 },
+  { "game": "cyber-runner", "name": "Cyber-Runner", "mode": "1 Player", "unit": "points", "min": 1, "max": 10000000 },
+  { "game": "pinball", "name": "Pinball", "mode": "Classic", "unit": "points", "min": 1, "max": 100000000 },
+  { "game": "maze-paint", "name": "Maze Paint", "mode": "Levels", "unit": "levels", "min": 1, "max": 50 },
+  { "game": "pattern-recall", "name": "Pattern Recall", "mode": "Levels", "unit": "levels", "min": 1, "max": 40 },
+  { "game": "bit-merge", "name": "Bit Merge", "mode": "Classic", "unit": "points", "min": 4, "max": 3932156 },
+  { "game": "bit-merge", "name": "Bit Merge", "mode": "Roomy", "unit": "points", "min": 4, "max": 100000000 },
+  { "game": "stack-tower", "name": "Stack Tower", "mode": "Classic", "unit": "floors", "min": 1, "max": 5000 }
 ]
