@@ -81,9 +81,9 @@ export function initLandingMotion() {
     inView(
       el,
       () => {
-        animate(el, { opacity: [0, 1], y: [50, 0], rotateX: [-14, 0] }, SOFT);
+        animate(el, { opacity: [0, 1], y: [28, 0] }, SOFT);
       },
-      { root: landing, amount: 0.25 }
+      { root: landing, amount: 0.1 }
     );
   });
 
@@ -101,9 +101,9 @@ export function initLandingMotion() {
   inView(
     '.lp-features',
     () => {
-      animate(features, { opacity: [0, 1], y: [60, 0], rotateX: [-18, 0] }, { ...SOFT, delay: stagger(0.1) });
+      animate(features, { opacity: [0, 1], y: [28, 0] }, { ...SOFT, delay: stagger(0.1) });
     },
-    { root: landing, amount: 0.25 }
+    { root: landing, amount: 0.1 }
   );
   features.forEach(f => bindTilt(f, f.querySelector('.lp-feature-in'), 8));
 
@@ -130,7 +130,6 @@ export function playLandingIntro() {
   animate(copy, { opacity: 1, y: 0, scale: 1 }, { duration: 0 });
   animate(words, { y: ['110%', '0%'], rotate: [6, 0] }, { type: 'spring', stiffness: 230, damping: 11, delay: stagger(0.07, { startDelay: 0.15 }) });
   animate(rest, { opacity: [0, 1], y: [24, 0] }, { ...SOFT, delay: stagger(0.12, { startDelay: 0.55 }) });
-  animate('.lp-scrollcue', { opacity: [0, 1] }, { duration: 0.8, delay: 1.4 });
 }
 
 /** (Re)builds the motion for the game cards and the marquee after they are rendered. */
@@ -156,11 +155,11 @@ export function bindGameCards(grid, names = []) {
       () => {
         animate(
           card,
-          { opacity: [0, 1], y: [80, 0], rotateX: [-22, 0], scale: [0.92, 1] },
-          { ...SOFT, delay: (i % cols) * 0.09 }
+          { opacity: [0, 1], y: [32, 0] },
+          { ...SOFT, delay: (i % cols) * 0.06 }
         );
       },
-      { root: landing, amount: 0.15 }
+      { root: landing, amount: 0.05 }
     );
     stops.push(stop);
   });

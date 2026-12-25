@@ -65,7 +65,4 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   // Live visitor count (quietly does nothing if the API is unavailable)
   showVisitorCount();
-
-  // Welcome toast
-  ui.toast('WELCOME TO NOBURNOUT', 'Take a break. Pick a game to get started.', '#38bdf8');
 });

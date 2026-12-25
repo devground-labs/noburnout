@@ -29,8 +29,10 @@ export class InputManager {
       this.justPressed[e.code] = true;
     }
     this.keys[e.code] = true;
-    // Prevent scrolling for game controls
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    // Prevent scrolling for game controls. The landing page needs these keys to scroll
+    // and to press its buttons.
+    const onLanding = document.getElementById('landing-page')?.classList.contains('visible');
+    if (!onLanding && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
       e.preventDefault();
     }
   }

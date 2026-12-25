@@ -13,10 +13,11 @@
   <div id="canvas-container"></div>
 
   <!-- Fullscreen Landing Page & Game Selector -->
-  <section class="landing-page" id="landing-page">
+  <section class="landing-page" id="landing-page" tabindex="-1" aria-label="NoBurnout home">
+    <a class="lp-skip" href="#lp-games" data-scroll="lp-games">Skip to games</a>
     <header class="lp-nav" id="lp-nav">
       <div class="lp-nav-inner">
-        <a class="lp-brand" data-scroll="lp-top" href="#" aria-label="NoBurnout home">
+        <a class="lp-brand" data-scroll="lp-top" href="#lp-top" aria-label="NoBurnout home">
           <svg class="lp-logo" viewBox="0 0 32 32" aria-hidden="true">
             <defs><linearGradient id="lpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs>
             <rect width="32" height="32" rx="9" fill="url(#lpg)"/>
@@ -25,9 +26,9 @@
           <span>NoBurnout</span>
         </a>
         <nav class="lp-links" aria-label="Sections">
-          <a href="#" data-scroll="lp-games">Games</a>
-          <a href="#" data-scroll="lp-features">Why NoBurnout</a>
-          <a href="#" data-scroll="lp-contribute">Contribute</a>
+          <a href="#lp-games" data-scroll="lp-games">Games</a>
+          <a class="lp-link-wide" href="#lp-features" data-scroll="lp-features">Why NoBurnout</a>
+          <a class="lp-link-wide" href="#lp-contribute" data-scroll="lp-contribute">Contribute</a>
         </nav>
         <div class="landing-header-actions">
           <button class="nav-btn icon-btn" id="landing-sound-toggle" title="Toggle Sound" aria-label="Toggle sound"><svg class="ic ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="ic ic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg></button>
@@ -38,19 +39,21 @@
     </header>
 
     <main class="lp-container" id="lp-main">
-      <section class="lp-hero" id="lp-top">
+      <section class="lp-hero" id="lp-top" tabindex="-1" aria-labelledby="lp-title">
         <div class="lp-hero-copy" id="lp-hero-copy">
           <span class="lp-eyebrow"><i></i>Free · Instant · No sign-up</span>
           <h1 class="lp-title" id="lp-title">Level up your<br><em>coffee break.</em></h1>
-          <p class="lp-lead">Arcade classics, brain puzzles and a few things that go boom. Pick one, play for five minutes, and get back to the build feeling sharper. No installs, no accounts, no streaks.</p>
+          <p class="lp-lead">Arcade classics, brain puzzles and a few things that go boom. Play for five minutes, then get back to the build feeling sharper.</p>
           <div class="lp-cta">
-            <button class="lp-btn primary" data-scroll="lp-games" type="button">Play now
+            <button class="lp-btn primary" data-scroll="lp-games" type="button">Pick a game
               <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v12m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <button class="lp-btn ghost" data-scroll="lp-features" type="button">Why NoBurnout?</button>
+            <button class="lp-btn ghost" id="lp-surprise" type="button">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg>
+              Surprise me
+            </button>
           </div>
         </div>
-        <div class="lp-scrollcue" aria-hidden="true"><span>Scroll</span><i></i></div>
       </section>
 
       <dl class="lp-stats" id="lp-stats">
@@ -62,21 +65,24 @@
 
       <div class="lp-marquee" aria-hidden="true"><div class="lp-marquee-track" id="lp-marquee-track"></div></div>
 
-      <section class="lp-section" id="lp-games">
+      <section class="lp-section" id="lp-games" tabindex="-1" aria-labelledby="lp-games-title">
         <div class="lp-section-head" data-reveal>
           <span class="lp-kicker">Level 01 · Games</span>
-          <h2>Choose your game</h2>
-          <p>Pick something quick. Most rounds take just a few minutes.</p>
+          <h2 id="lp-games-title">Choose your game</h2>
         </div>
+        <div class="lp-filters" id="lp-filters" role="group" aria-label="Filter games">
+          <!-- Injected dynamically by UIManager -->
+        </div>
+        <p class="sr-only" id="lp-filter-status" role="status"></p>
         <div class="landing-games-grid" id="landing-games-grid">
           <!-- Injected dynamically by UIManager -->
         </div>
       </section>
 
-      <section class="lp-section" id="lp-features">
+      <section class="lp-section" id="lp-features" tabindex="-1" aria-labelledby="lp-features-title">
         <div class="lp-section-head" data-reveal>
           <span class="lp-kicker">Level 02 · Why</span>
-          <h2>Why NoBurnout</h2>
+          <h2 id="lp-features-title">Why NoBurnout</h2>
           <p>Because the best way to stay productive is to actually take a break.</p>
         </div>
         <div class="lp-features">
@@ -111,17 +117,17 @@
         </div>
       </section>
 
-      <section class="lp-section" id="lp-contribute">
+      <section class="lp-section" id="lp-contribute" tabindex="-1" aria-labelledby="lp-contribute-title">
         <div class="lp-contrib" data-reveal>
           <div class="lp-contrib-text">
             <span class="lp-kicker">Bonus level · Open source</span>
-            <h2>Built in the open</h2>
+            <h2 id="lp-contribute-title">Built in the open</h2>
             <p>NoBurnout is open source and made by people who like a good break. Found a bug, got a game idea, or want to build one yourself? Your help makes it better for everyone.</p>
           </div>
           <div class="lp-contrib-actions">
-            <a class="lp-btn primary" href="https://github.com/devground-labs/noburnout/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h8v7a4 4 0 0 1-8 0zM9 5l1.5 2M15 5l-1.5 2M4 12h4M16 12h4M5 18l3-2M19 18l-3-2"/></svg>Report an issue</a>
+            <a class="lp-btn primary" href="https://github.com/devground-labs/noburnout/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>Contribute on GitHub</a>
             <a class="lp-btn ghost" href="https://github.com/devground-labs/noburnout/issues/new?template=game_idea.yml" target="_blank" rel="noopener noreferrer">Suggest a game</a>
-            <a class="lp-btn ghost" href="https://github.com/devground-labs/noburnout/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>Contribute on GitHub</a>
+            <a class="lp-btn ghost" href="https://github.com/devground-labs/noburnout/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h8v7a4 4 0 0 1-8 0zM9 5l1.5 2M15 5l-1.5 2M4 12h4M16 12h4M5 18l3-2M19 18l-3-2"/></svg>Report an issue</a>
           </div>
         </div>
       </section>
@@ -129,10 +135,13 @@
 
     <footer class="lp-footer">
       <span>© NoBurnout · Take breaks. Ship better.</span>
-      <span class="lp-footer-links">
+      <nav class="lp-footer-links" aria-label="Footer">
+        <a href="#lp-games" data-scroll="lp-games">Games</a>
+        <a href="#lp-features" data-scroll="lp-features">Why NoBurnout</a>
+        <a href="#lp-contribute" data-scroll="lp-contribute">Contribute</a>
         <a href="https://github.com/devground-labs/noburnout/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer">Report an issue</a>
         <a href="https://github.com/devground-labs/noburnout" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </span>
+      </nav>
     </footer>
   </section>
 
@@ -178,7 +187,7 @@
   <div id="game-hud"></div>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container"></div>
+  <div id="toast-container" role="status"></div>
 
   <!-- Games Selection Modal (Quick Switcher) -->
   <div class="modal-overlay" id="modal-games">
