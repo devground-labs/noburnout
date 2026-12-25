@@ -10,7 +10,7 @@ export const DIRECTIONS = {
 };
 const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const START_LENGTH = 3;
-const BONUS_EVERY = 5; // fruits
+export const BONUS_EVERY = 5; // fruits
 export const BONUS_STEPS = 45;
 export const FOOD_POINTS = 10;
 export const WIN_POINTS = 1000;
