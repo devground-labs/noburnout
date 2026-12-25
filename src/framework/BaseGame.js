@@ -79,6 +79,14 @@ export class BaseGame {
   }
 
   /**
+   * Call when a round ends to say what the score was. Nothing listens yet: `engine.onScore` is
+   * where leaderboards will plug in.
+   */
+  reportScore(score, mode = this.currentMode) {
+    this.engine?.onScore?.({ game: this.id, mode, score });
+  }
+
+  /**
    * Returns HTML string for this game's custom HUD overlay.
    */
   getHUDHtml() {
