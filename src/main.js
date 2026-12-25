@@ -33,6 +33,7 @@ import { PinballGame } from './games/pinball/PinballGame.js';
 import { MazePaintGame } from './games/maze-paint/MazePaintGame.js';
 import { PatternRecallGame } from './games/pattern-recall/PatternRecallGame.js';
 import { BitMergeGame } from './games/bit-merge/BitMergeGame.js';
+import { StackTowerGame } from './games/stack-tower/StackTowerGame.js';
 
 
 // Vercel Web Analytics: cookieless visitor and page-view counts (only reports on the deployed site)
@@ -54,6 +55,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   engine.registry.register(MazePaintGame);
   engine.registry.register(PatternRecallGame);
   engine.registry.register(BitMergeGame);
+  engine.registry.register(StackTowerGame);
   engine.registry.register(CyberTanksGame);
 
   initLandingMotion();

@@ -37,6 +37,10 @@ const GAME_THEMES = {
     accent: '#6366f1',
     icon: '<svg viewBox="0 0 32 32"><rect x="4" y="4" width="11" height="11" rx="3"/><rect x="17" y="17" width="11" height="11" rx="3"/><path d="M17 9.5h6a3 3 0 0 1 3 3V15M15 22.5H9a3 3 0 0 1-3-3V17"/></svg>'
   },
+  'stack-tower': {
+    accent: '#e2725b',
+    icon: '<svg viewBox="0 0 32 32"><rect x="6" y="22" width="20" height="6" rx="1.5"/><rect x="8" y="15" width="16" height="6" rx="1.5"/><rect x="13" y="8" width="14" height="6" rx="1.5"/><path d="M20 3v5M10 25h.01M16 25h.01M22 25h.01M13 18h.01M19 18h.01"/></svg>'
+  },
   default: {
     accent: '#3b82f6',
     icon: '<svg viewBox="0 0 32 32"><rect x="4" y="10" width="24" height="13" rx="6"/><path d="M10 14v5M7.5 16.5h5M21 15.5h.01M24 18.5h.01"/></svg>'
