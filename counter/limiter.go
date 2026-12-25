@@ -5,11 +5,11 @@ import (
 	"time"
 )
 
-// limiter is a small in-memory, per-key fixed-window rate limiter. It runs
+// Limiter is a small in-memory, per-key fixed-window rate limiter. It runs
 // before any Redis call so abusive callers cost almost nothing. It is local to
 // one serverless instance (not shared), which is enough to blunt hammering from
 // a single address; a Vercel Firewall rule covers the rest.
-type limiter struct {
+type Limiter struct {
 	mu         sync.Mutex
 	limit      int
 	window     time.Duration
@@ -23,8 +23,8 @@ type window struct {
 	count int
 }
 
-func newLimiter(limit int, per time.Duration) *limiter {
-	return &limiter{
+func NewLimiter(limit int, per time.Duration) *Limiter {
+	return &Limiter{
 		limit:      limit,
 		window:     per,
 		maxEntries: 10000,
@@ -33,8 +33,8 @@ func newLimiter(limit int, per time.Duration) *limiter {
 	}
 }
 
-// allow reports whether key may make another request, and how long to wait if not.
-func (l *limiter) allow(key string) (bool, time.Duration) {
+// Allow reports whether key may make another request, and how long to wait if not.
+func (l *Limiter) Allow(key string) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -56,7 +56,7 @@ func (l *limiter) allow(key string) (bool, time.Duration) {
 
 // purge drops expired windows; if the table is still full it starts over
 // (failing open rather than blocking real visitors).
-func (l *limiter) purge(now time.Time) {
+func (l *Limiter) purge(now time.Time) {
 	for k, w := range l.hits {
 		if now.Sub(w.start) >= l.window {
 			delete(l.hits, k)

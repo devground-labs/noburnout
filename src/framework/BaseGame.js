@@ -79,6 +79,14 @@ export class BaseGame {
   }
 
   /**
+   * Call when a round ends to offer the score to the leaderboard. Does nothing for modes that
+   * are not listed in arcade/boards.json, or when nobody is signed in.
+   */
+  reportScore(score, mode = this.currentMode) {
+    this.engine?.onScore?.({ game: this.id, mode, score });
+  }
+
+  /**
    * Returns HTML string for this game's custom HUD overlay.
    */
   getHUDHtml() {

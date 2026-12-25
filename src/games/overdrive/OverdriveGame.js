@@ -754,6 +754,7 @@ export class OverdriveGame extends BaseGame {
     this.combo = 0;
 
     const finalScore = Math.floor(this.score);
+    this.reportScore(finalScore);
     this.isNewBest = finalScore > this.highScore;
     if (this.isNewBest) {
       this.highScore = finalScore;
@@ -1496,6 +1497,7 @@ export class OverdriveGame extends BaseGame {
     const R = this.rush;
     R.state = 'finished';
     R.finishTime = R.clock;
+    this.reportScore(R.finishTime * 1000); // milliseconds
     R.position = R.finishOrder.length + 1;
     R.finishOrder.push('player');
     R.doneTimer = 0;

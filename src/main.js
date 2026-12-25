@@ -23,6 +23,7 @@ import '@fontsource/rajdhani/latin-700.css';
 
 import { Engine } from './framework/Engine.js';
 import { UIManager } from './framework/UIManager.js';
+import { Social } from './framework/social.js';
 import { showVisitorCount } from './framework/visitors.js';
 import { initLandingMotion } from './framework/landingMotion.js';
 import { CyberTanksGame } from './games/cyber-tanks/CyberTanksGame.js';
@@ -57,6 +58,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   engine.registry.register(BitMergeGame);
   engine.registry.register(StackTowerGame);
   engine.registry.register(CyberTanksGame);
+
+  // Accounts, leaderboards and feedback (optional; games never depend on it)
+  new Social(engine);
 
   initLandingMotion();
 

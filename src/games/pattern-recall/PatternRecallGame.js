@@ -271,6 +271,7 @@ export class PatternRecallGame extends BaseGame {
         this.progress.cleared.push(this.levelIndex);
         saveProgress(this.progress);
       }
+      this.reportScore(this.progress.cleared.length);
       [...this.pattern].forEach((ci, n) => this.cells[ci].style.setProperty('--d', `${n * 40}ms`));
       this.els.board.classList.add('won');
       this.els['win-title'].textContent = last ? `All ${LEVELS.length} cleared!` : 'Perfect memory!';

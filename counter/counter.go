@@ -44,7 +44,7 @@ return tonumber(redis.call('GET', KEYS[2]) or '0')
 `)
 
 // rateLimit caps requests per IP per minute before Redis is touched.
-var rateLimit = newLimiter(20, time.Minute)
+var rateLimit = NewLimiter(20, time.Minute)
 
 var (
 	clientOnce sync.Once
@@ -77,8 +77,8 @@ func Serve(w http.ResponseWriter, r *http.Request, rdb *redis.Client) {
 		return
 	}
 
-	ip := clientIP(r)
-	if ok, retry := rateLimit.allow(ip); !ok {
+	ip := ClientIP(r)
+	if ok, retry := rateLimit.Allow(ip); !ok {
 		secs := int(retry.Seconds()) + 1
 		w.Header().Set("Retry-After", strconv.Itoa(secs))
 		w.Header().Set("Cache-Control", "no-store")
@@ -106,7 +106,7 @@ func Serve(w http.ResponseWriter, r *http.Request, rdb *redis.Client) {
 			writeJSON(w, http.StatusForbidden, map[string]any{"error": "forbidden"})
 			return
 		}
-		key := seenPrefix + hashIP(ip)
+		key := seenPrefix + HashIP(ip)
 		n, err := countScript.Run(ctx, rdb, []string{key, counterKey}, int(seenTTL.Seconds())).Int64()
 		if err != nil {
 			writeJSON(w, http.StatusBadGateway, map[string]any{"error": "counter unavailable"})
@@ -154,9 +154,9 @@ func sameOrigin(r *http.Request) bool {
 	return false
 }
 
-// clientIP returns the caller's IP. On Vercel, X-Forwarded-For is set by the
+// ClientIP returns the caller's IP. On Vercel, X-Forwarded-For is set by the
 // platform to the real client address.
-func clientIP(r *http.Request) string {
+func ClientIP(r *http.Request) string {
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		return strings.TrimSpace(strings.Split(xff, ",")[0])
 	}
@@ -170,8 +170,8 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-// hashIP returns a keyed hash so raw IPs are never stored.
-func hashIP(ip string) string {
+// HashIP returns a keyed hash so raw IPs are never stored.
+func HashIP(ip string) string {
 	salt := os.Getenv("VISITOR_SALT")
 	if salt == "" {
 		sum := sha256.Sum256([]byte("noburnout|" + os.Getenv("REDIS_URL")))

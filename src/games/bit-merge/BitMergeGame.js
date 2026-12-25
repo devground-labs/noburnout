@@ -182,6 +182,7 @@ export class BitMergeGame extends BaseGame {
   }
 
   destroy() {
+    this.reportScore(this.score); // most games are left before the board fills up
     super.destroy();
     this._timers.forEach(clearTimeout);
     this._timers = [];
@@ -286,6 +287,7 @@ export class BitMergeGame extends BaseGame {
     this._timers.forEach(clearTimeout);
     this._timers = [];
     this.clearTiles();
+    this.reportScore(this.score);
     this.score = 0;
     this.moves = 0;
     this.won = false;
@@ -418,11 +420,13 @@ export class BitMergeGame extends BaseGame {
     const top = Math.max(...this.tiles.map(t => t.v));
     if (!this.won && !this.keepGoing && top >= GOAL) {
       this.won = true;
+      this.reportScore(this.score);
       this.showPanel(`Shipped! ${show(GOAL, this.format)}`, `Score ${this.score.toLocaleString()} · ${this.moves} moves`, true);
       this.audio?.victory?.();
     } else if (!this.canMove()) {
       this.over = true;
       this.persist();
+      this.reportScore(this.score);
       this.showPanel('No moves left', `Score ${this.score.toLocaleString()} · best tile ${show(top, this.format)}`, false);
       this.audio?.crash?.();
     } else if (biggest >= 128) {
