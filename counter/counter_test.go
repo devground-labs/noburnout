@@ -14,7 +14,7 @@ import (
 
 func setup(t *testing.T) *redis.Client {
 	t.Helper()
-	rateLimit = newLimiter(20, time.Minute) // fresh limiter for every test
+	rateLimit = NewLimiter(20, time.Minute) // fresh limiter for every test
 	mr := miniredis.RunT(t)
 	t.Setenv("REDIS_URL", "redis://"+mr.Addr())
 	return redis.NewClient(&redis.Options{Addr: mr.Addr()})
@@ -86,7 +86,7 @@ func TestMethodsAndMissingRedis(t *testing.T) {
 
 func TestRateLimitsPerIPBeforeRedis(t *testing.T) {
 	rdb := setup(t)
-	rateLimit = newLimiter(3, time.Minute)
+	rateLimit = NewLimiter(3, time.Minute)
 
 	for i := 0; i < 3; i++ {
 		if code, _ := do(t, rdb, http.MethodGet, "5.5.5.5", ""); code != 200 {
@@ -105,25 +105,25 @@ func TestRateLimitsPerIPBeforeRedis(t *testing.T) {
 
 func TestLimiterWindowResets(t *testing.T) {
 	now := time.Unix(1000, 0)
-	l := newLimiter(2, time.Minute)
+	l := NewLimiter(2, time.Minute)
 	l.now = func() time.Time { return now }
 
-	l.allow("a")
-	l.allow("a")
-	if ok, retry := l.allow("a"); ok || retry <= 0 {
+	l.Allow("a")
+	l.Allow("a")
+	if ok, retry := l.Allow("a"); ok || retry <= 0 {
 		t.Fatalf("3rd call should be blocked with a retry delay, got ok=%v retry=%v", ok, retry)
 	}
 	now = now.Add(61 * time.Second)
-	if ok, _ := l.allow("a"); !ok {
+	if ok, _ := l.Allow("a"); !ok {
 		t.Fatal("should be allowed again after the window passes")
 	}
 }
 
 func TestLimiterStaysBounded(t *testing.T) {
-	l := newLimiter(1, time.Minute)
+	l := NewLimiter(1, time.Minute)
 	l.maxEntries = 50
 	for i := 0; i < 500; i++ {
-		l.allow(strconv.Itoa(i))
+		l.Allow(strconv.Itoa(i))
 	}
 	if len(l.hits) > 50 {
 		t.Fatalf("limiter grew past its cap: %d", len(l.hits))

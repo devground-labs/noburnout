@@ -2740,3 +2740,82 @@ a.nav-btn { text-decoration: none; }
 .st-root [hidden] { display: none; }
 @media (max-height: 520px) { .st-top { top: 56px; } .st-score { font-size: 2.8rem; } }
 @media (prefers-reduced-motion: reduce) { .st-pop.on { animation: none; opacity: 1; } }
+
+/* =========================================================================
+   Accounts, leaderboard and chat (socialPanels.js). Uses the modal header,
+   buttons and chips above, in a native <dialog>.
+   ========================================================================= */
+.nav-btn.is-signed-in { background: var(--a-yellow); }
+.social {
+  --navy: var(--a-navy); /* for the shared chips */
+  --display: var(--a-display);
+  width: min(92vw, 460px);
+  max-height: 88dvh;
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  color: var(--a-navy);
+  background: #fff;
+  border: 3px solid var(--a-navy);
+  border-radius: 26px;
+  font-family: 'Plus Jakarta Sans', var(--font-sans);
+}
+.social::backdrop { background: rgba(11, 18, 48, 0.72); }
+.social :is(button, input, select, summary, .chat-list):focus-visible { outline: 3px solid #0284c7; outline-offset: 2px; }
+.social .modal-title { overflow-wrap: anywhere; }
+.social .modal-close-btn { flex-shrink: 0; }
+.social :is(input, select) {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  color: var(--a-navy);
+  background: #f1f7ff;
+  border: 2px solid var(--a-navy);
+  border-radius: 12px;
+  font: 600 1rem var(--font-sans); /* 16px, or iOS zooms in */
+  user-select: text;
+  -webkit-user-select: text;
+}
+.social-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+.social-tabs .mode-chip { flex: 1; }
+.social-field { display: block; margin-bottom: 14px; }
+.social-field span { display: block; margin-bottom: 6px; font: 600 1.05rem var(--a-display); }
+.social-field small, .social-note { color: #384064; font-size: 0.86rem; line-height: 1.5; }
+.social-field small { display: block; margin-top: 5px; }
+.social-note { margin: 10px 0; }
+.social-note:empty, .social-error:empty { display: none; }
+.social-error { margin: 10px 0; color: #b91c1c; font-size: 0.92rem; font-weight: 600; }
+.social-submit { width: 100%; min-height: 46px; margin: 6px 0 3px; background: var(--a-yellow); font-size: 1.05rem; }
+.social-submit.danger { background: #b91c1c; color: #fff; }
+.social-submit:disabled, .social-mini:disabled { opacity: 0.55; cursor: default; }
+.social-details { margin-bottom: 12px; padding: 12px 14px; border: 2px solid var(--a-navy); border-radius: 14px; }
+.social-details summary { cursor: pointer; font: 600 1.05rem var(--a-display); }
+.social-details form { margin-top: 14px; }
+.social-mini { padding: 4px 8px; color: #384064; background: none; border: 0; border-radius: 8px; font: 600 0.8rem var(--font-sans); text-decoration: underline; cursor: pointer; }
+
+.lb-list { list-style: none; margin-top: 16px; }
+.lb-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; }
+.lb-row:nth-child(odd) { background: #f1f7ff; }
+.lb-row.you { background: var(--a-yellow); }
+.lb-rank { min-width: 40px; font: 600 1rem var(--a-display); }
+.lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.lb-row b { font-variant-numeric: tabular-nums; }
+
+.social-chat[open] { display: flex; flex-direction: column; height: min(88dvh, 640px); overflow: hidden; }
+.chat-list { flex: 1; min-height: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.chat-msg { padding: 9px 12px; border-radius: 12px; overflow: hidden; }
+.chat-msg.own { background: #fff7d1; }
+.chat-meta { display: flex; align-items: baseline; gap: 8px; font-size: 0.92rem; }
+.chat-meta time { margin-right: auto; color: #566084; font-size: 0.78rem; }
+.chat-msg p { margin-top: 2px; line-height: 1.45; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.chat-form { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; margin-top: 10px; }
+.chat-form .social-error { grid-column: 1 / -1; grid-row: 2; }
+.chat-form .social-submit { width: auto; margin: 0; }
+
+@media (max-width: 760px) {
+  .lp-links { display: none; } /* the hero's "Pick a game" does the same job */
+  .landing-header-actions { gap: 6px; }
+}
+@media (max-width: 480px) {
+  #btn-game-chat { display: none; } /* no room next to the game's title; the lobby has it */
+}

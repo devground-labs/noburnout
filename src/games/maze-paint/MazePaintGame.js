@@ -303,6 +303,7 @@ export class MazePaintGame extends BaseGame {
     if (isBest) this.progress.best[i] = Math.round(this.elapsed * 10) / 10;
     if (!this.progress.cleared.includes(i)) this.progress.cleared.push(i);
     saveProgress(this.progress);
+    this.reportScore(this.progress.cleared.length);
 
     const last = i === LEVELS.length - 1;
     const allDone = LEVELS.every((_, n) => this.progress.cleared.includes(n));

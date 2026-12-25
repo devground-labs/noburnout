@@ -399,6 +399,7 @@ export class StackTowerGame extends BaseGame {
       // no saved best to compare with
     }
     this.saveBest();
+    this.reportScore(this.score);
     this.els.title.textContent = `${this.score} ${this.score === 1 ? 'floor' : 'floors'}`;
     this.els.sub.textContent = this.score > old ? 'Your tallest tower yet.' : `Your tallest is ${this.best}.`;
     this.els.card.hidden = false;

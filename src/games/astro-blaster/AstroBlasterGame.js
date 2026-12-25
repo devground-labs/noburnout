@@ -1361,6 +1361,7 @@ export class AstroBlasterGame extends BaseGame {
 
   triggerGameOver() {
     this.gameOver = true;
+    this.reportScore(this.score);
     this.audio.explosion(1.5);
     const modal = document.getElementById('astro-gameover-modal');
     const finalScore = document.getElementById('astro-final-score');

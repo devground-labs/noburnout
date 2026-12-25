@@ -869,6 +869,7 @@ export class CyberRunnerGame extends BaseGame {
       localStorage.setItem('cyberRunnerBest', String(this.best));
     }
     h.newBest.style.display = isBest ? 'block' : 'none';
+    if (this.numPlayers === 1) this.reportScore(a.score, '1 Player');
     this.updateStatsUI();
     this.showOverlay('over');
     this.sfx('over');

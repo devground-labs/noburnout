@@ -1,6 +1,6 @@
 # NoBurnout
 
-Short, satisfying browser games for software engineers in the age of AI. Take a few minutes between prompts, builds and code reviews, then come back sharper. No installs, no accounts, no streaks.
+Short, satisfying browser games for software engineers in the age of AI. Take a few minutes between prompts, builds and code reviews, then come back sharper. No installs, no sign-up needed, no streaks.
 
 Under the hood it is a 3D web game framework:
 
@@ -137,6 +137,20 @@ npm run dev
 
 ---
 
+## 👤 Accounts, leaderboards and chat
+
+All optional: every game works without an account, and the page works without the API. The code is in [`arcade`](arcade) (Go) and `src/framework/social*.js`, and it uses the same Redis database as the visitor counter.
+
+- **Accounts** are a username and a password, with no email. That also means a forgotten password cannot be reset. Passwords are hashed with Argon2id; sessions last 30 days in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, and Redis stores only a hash of the token. Players can change their password (which signs out other devices) or delete their account with its scores and messages.
+- **Leaderboards** keep each player's all-time best. They are listed in [`arcade/boards.json`](arcade/boards.json), which the server and the page share. To add one, add a line there and call `this.reportScore(score)` when a round ends. Scores are computed in the browser, so they can be faked: the server refuses impossible values, and admins can remove the rest.
+- **Chat** is one public room. It keeps the last 200 messages and shows 50. The page polls every 4 seconds while the chat is open and visible, and the CDN answers most of that.
+- **Limits**: 120 requests per minute per IP in memory, then Redis-backed limits on sign-up, sign-in, scores and messages. IPs are only stored as keyed hashes, for an hour at most.
+- **Admins**: create the account first, then add its name to `ADMIN_USERS`. Admins can delete any message, mute a player for a day and remove scores. Names in the list cannot be signed up, so nobody can claim them.
+
+Accounts live only in Redis, so use a database with **eviction turned off** and **backups turned on**.
+
+---
+
 ## 📊 Visitor counter
 
 The landing page shows a live visitor count, served by a small Go function ([`api/visitors.go`](api/visitors.go), logic in [`counter`](counter)) backed by Redis.
@@ -151,7 +165,8 @@ The landing page shows a live visitor count, served by a small Go function ([`ap
 |---|---|---|
 | `REDIS_URL` | yes | `redis://` or `rediss://` connection string |
 | `VISITOR_SALT` | no | secret for hashing IPs (defaults to a hash of `REDIS_URL`) |
-| `ALLOWED_HOSTS` | no | extra hostnames allowed to count visitors |
+| `ALLOWED_HOSTS` | no | extra trusted hostnames whose pages may call the API |
+| `ADMIN_USERS` | no | usernames that may moderate chat and leaderboards |
 
 **Run it locally** (needs Go and a Redis instance):
 
@@ -161,7 +176,7 @@ npm run dev                                          # Vite proxies /api to it
 go test ./...                                        # backend tests
 ```
 
-Without it the site still works; the counter tile just stays on its default.
+Without it the site still works; the counter tile stays on its default, and accounts, leaderboards and chat say they are unavailable.
 
 ---
 

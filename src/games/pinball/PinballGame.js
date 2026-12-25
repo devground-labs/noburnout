@@ -631,6 +631,7 @@ export class PinballGame extends BaseGame {
 
   gameOver() {
     this.isGameOver = true;
+    this.reportScore(this.score);
     this.ballReady = true; // park the ball out of sight
     this.ball.y = DRAIN_Y + 100;
     if (this.score > this.highScore) {
